@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<title>1% Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&family=Cinzel:wght@700&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script>
+/* ใส่ URL + รหัสไว้ตรงนี้ได้ จะได้ไม่ต้องพิมพ์บนแท็บเล็ต */
+const CONFIG = {
+  url: '',            // URL ของ Apps Script (ลงท้าย /exec)
+  key: '',            // SECRET เดียวกับใน Code.gs
+  lateMin: 15,        // ยังไม่ตอบเกินกี่นาทีถึงขึ้นสีแดง
+  followHours: 12,    // ลูกค้าอ่านแล้วเงียบเกินกี่ชั่วโมงถึงขึ้น "ต้องตาม"
+  lineInbox: 'https://chat.line.biz/',
+  fbInbox: 'https://business.facebook.com/latest/inbox/all',
+  claudeUsage: 'https://claude.ai/settings/usage'
+};
+</script>
+<style>
+:root{--bg:#0b0b0a;--panel:#151411;--panel2:#1c1a16;--line:#2b2822;--text:#f2efe6;--muted:#9a948a;
+--gold:#d9b24c;--gold2:#f0cf73;--red:#e5534b;--green:#3fbf7f;--blue:#4c8dff;--line-c:#06c755;--fb-c:#1877f2}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Sarabun,system-ui,sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent;overflow:hidden}
+h1,h2,h3,button,.f{font-family:Prompt,Sarabun,sans-serif}
+button{cursor:pointer;border-radius:10px;font-size:14px;padding:8px 13px;background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button.gold{background:var(--gold);color:#0d0d0d;border-color:var(--gold);font-weight:600}
+button.ok{background:#173a28;border-color:#24603f;color:#8fe3b5}
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100vh;height:100dvh}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:#0d0d0d}
+.logo{font-family:Prompt;font-weight:700;font-size:21px;color:var(--gold);white-space:nowrap}
+.logo span{color:var(--text);font-weight:500}
+.pill{font-family:Prompt;font-size:14px;padding:5px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);white-space:nowrap}
+.pill b{font-weight:600}
+.pill.red{background:#3a1715;border-color:#6b2622;color:#ffb4ae}
+.pill.amber{background:#3a2f10;border-color:#5e4b17;color:var(--gold2)}
+.sp{margin-left:auto}
+.clock{font-family:Prompt;font-size:20px;font-variant-numeric:tabular-nums}
+.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--green)} .dot.bad{background:var(--red)}
+.demo{background:#3a2f10;color:var(--gold2);padding:5px 18px;font-size:13px;text-align:center;display:none}
+main{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;padding:14px 18px;min-height:0;overflow:hidden}
+@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,1.3fr) auto;overflow:auto}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-height:0;display:flex;flex-direction:column}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.ph h2{margin:0;font-size:18px;font-weight:600}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tab{border-radius:12px;padding:8px 12px;font-size:14px;display:flex;align-items:center;gap:7px}
+.tab .n{font-size:12px;background:#0d0d0d;border-radius:999px;padding:1px 8px}
+.tab.on{background:var(--gold);color:#0d0d0d;border-color:var(--gold)}
+.tab.on .n{background:#0d0d0d22}
+.tab.w .n{background:var(--red);color:#fff}
+.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.chip{border-radius:999px;padding:5px 11px;font-size:13px}
+.chip.on{border-color:var(--gold);color:var(--gold2)}
+.list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:9px;padding-right:3px}
+.card{display:grid;grid-template-columns:42px minmax(0,1fr);gap:11px;padding:11px;border-radius:14px;background:var(--panel2);border:1px solid transparent}
+.card.late{border-color:#6b2622;background:#221514}
+.card.fresh{border-color:var(--gold)}
+.av{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-family:Prompt;font-weight:700;font-size:12px;color:#fff}
+.av.line{background:var(--line-c)} .av.fb{background:var(--fb-c)} .av.web{background:var(--gold);color:#0d0d0d}
+.ch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ch b{font-family:Prompt;font-weight:600;font-size:16px;max-width:55%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:12px;padding:2px 9px;border-radius:999px;background:#0d0d0d;border:1px solid var(--line);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.tag.ads{border-color:#5e4b17;color:var(--gold2)} .tag.link{border-color:#24406b;color:#9cc0ff}
+.tag.organic{border-color:#24603f;color:#8fe3b5}
+.ct{color:#d8d3c8;margin-top:3px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cm{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.when{font-size:13px;color:var(--muted)}
+.when.red{color:#ff9a92;font-weight:600}
+.cm .acts{margin-left:auto;display:flex;gap:6px}
+.cm button{padding:6px 10px;font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:36px 10px}
+.right{display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px;min-height:0}
+.srcbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--panel2);margin:6px 0 10px}
+.srcbar i{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ads{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.adrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px}
+.adrow .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adrow .v{font-family:Prompt;font-variant-numeric:tabular-nums}
+.adrow .bar{grid-column:1/-1;height:5px;border-radius:3px;background:var(--panel2)}
+.adrow .bar i{display:block;height:100%;border-radius:3px;background:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi{background:var(--panel2);border-radius:12px;padding:8px 10px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-family:Prompt;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.cats{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1;min-height:0}
+.cat{background:var(--panel2);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;cursor:pointer;border:1px solid transparent;min-height:0}
+.cat:active{border-color:var(--gold)}
+.cat svg{width:100%;max-width:150px;height:auto;flex:1;min-height:0}
+.cat .nm{font-family:Prompt;font-weight:600;font-size:15px}
+.cat .pct{font-family:Prompt;font-size:26px;font-weight:700;line-height:1.1}
+.cat .mood{font-size:13px;color:var(--muted);min-height:18px}
+.bat{width:100%;height:10px;border-radius:5px;background:#0d0d0d;overflow:hidden;margin:5px 0}
+.bat i{display:block;height:100%;border-radius:5px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes tail{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+.cat-body{animation:bob 3s ease-in-out infinite}
+.cat-tail{transform-origin:118px 112px;animation:tail 2.4s ease-in-out infinite}
+.cat-eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+.zz{animation:zz 2.2s ease-out infinite}
+.toasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(620px,92vw);display:flex;flex-direction:column;gap:8px;z-index:20;pointer-events:none}
+.toast{pointer-events:auto;display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;padding:14px;border-radius:18px;background:#1f1b12;border:2px solid var(--gold);box-shadow:0 18px 50px #000c;animation:pop .35s ease}
+.toast .av{width:52px;height:52px}
+.toast b{font-family:Prompt;font-size:18px}
+.toast p{margin:3px 0 0;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.toast small{color:var(--gold2)}
+.toast.out{animation:out .3s ease forwards}
+@keyframes pop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes out{to{transform:translateY(-30px);opacity:0}}
+.ov{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:30;padding:18px}
+.ov.on{display:grid}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;width:min(520px,100%)}
+.box h3{margin:0 0 12px;font-size:20px}
+.box label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px}
+.box input,.box select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d0d0d;color:var(--text);font-size:16px;font-family:inherit}
+.box input[type=range]{padding:0;accent-color:var(--gold)}
+.box .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.start{text-align:center} .start .logo{font-size:36px;margin-bottom:6px} .start p{color:var(--muted)}
+/* ---------- สรุป EA ---------- */
+.eaov{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;flex-direction:column}
+.eaov.on{display:flex}
+.eahead{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--line);background:#0d0d0d;flex-wrap:wrap}
+.eahead h2{margin:0;font-family:Prompt;font-size:19px;color:var(--gold2)}
+.eabody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:16px;padding:14px 18px;overflow:auto}
+@media (orientation:portrait){.eabody{grid-template-columns:1fr}}
+.eacv{width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:14px;border:1px solid var(--line);background:#0d0d0d}
+.easide{display:flex;flex-direction:column;gap:10px}
+.easide textarea{width:100%;min-height:210px;resize:vertical;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0d0d0d;color:var(--text);font:15px/1.55 Sarabun,sans-serif}
+.eanote{color:var(--muted);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--gold);color:#0d0d0d;font-weight:600}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">1% <span>Admin</span></div>
+    <span class="pill red" id="pWait">ยังไม่ตอบ <b>0</b></span>
+    <span class="pill amber" id="pFollow">ต้องตาม <b>0</b></span>
+    <span class="pill" id="pToday">ลูกค้าใหม่วันนี้ <b>0</b></span>
+    <div class="status sp"><i class="dot" id="dot"></i><span id="stxt">กำลังเชื่อมต่อ…</span></div>
+    <div class="clock" id="clock">--:--</div>
+    <button id="eaBtn" style="padding:6px 12px">📈 สรุป EA</button>
+    <button id="gear" aria-label="ตั้งค่า" style="font-size:18px;padding:6px 11px">⚙</button>
+  </header>
+  <div class="demo" id="demo">โหมดตัวอย่าง: แชทและตัวเลขยังเป็นข้อมูลสมมติ กด ⚙ เพื่อเชื่อมต่อข้อมูลจริง</div>
+  <main>
+    <section class="panel">
+      <div class="ph"><h2>ติดตามแชทลูกค้า</h2></div>
+      <div class="tabs" id="tabs">
+        <button class="tab w on" data-t="wait">ยังไม่ตอบ <span class="n">0</span></button>
+        <button class="tab" data-t="replied">ตอบแล้ว รอลูกค้า <span class="n">0</span></button>
+        <button class="tab" data-t="seen">อ่านแล้วเงียบ <span class="n">0</span></button>
+        <button class="tab" data-t="closed">ปิดเคส <span class="n">0</span></button>
+      </div>
+      <div class="filters" id="filters">
+        <button class="chip on" data-f="all">ทุกช่องทาง</button>
+        <button class="chip" data-f="line">LINE</button>
+        <button class="chip" data-f="fb">Facebook</button>
+        <button class="chip" data-f="web">เว็บ</button>
+        <button class="chip" data-f="ads">📣 มาจากแอด</button>
+      </div>
+      <div class="list" id="list"></div>
+    </section>
+    <section class="right">
+      <div class="panel">
+        <div class="ph"><h2>ลูกค้ามาจากไหน</h2><span class="sp when">7 วันล่าสุด</span></div>
+        <div class="kpis">
+          <div class="kpi"><div class="k">ลูกค้าใหม่ 7 วัน</div><div class="v" id="kWeek">0</div></div>
+          <div class="kpi"><div class="k">มาจากแอด</div><div class="v" id="kAds">0%</div></div>
+          <div class="kpi"><div class="k">ตอบเฉลี่ย (วันนี้)</div><div class="v" id="kResp">–</div></div>
+        </div>
+        <div class="srcbar" id="srcbar"></div>
+        <div class="legend" id="legend"></div>
+        <div class="ads" id="ads"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2>พลังงาน AI เหลือเท่าไหร่</h2><span class="sp when">แตะแมวเพื่ออัปเดต</span></div>
+        <div class="cats" id="cats"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="eaov" id="eaOv">
+  <div class="eahead">
+    <button id="eaBack">← กลับ</button>
+    <h2>สรุปผล EA</h2>
+    <select id="eaSel" style="padding:7px 10px;border-radius:10px;background:#0d0d0d;color:var(--text);border:1px solid var(--line)"></select>
+    <div class="seg" id="eaMode"><button data-m="day" class="on">รายวัน</button><button data-m="week">รายสัปดาห์</button></div>
+    <button id="eaPrev">◀</button><b id="eaWhen" style="min-width:130px;text-align:center"></b><button id="eaNext">▶</button>
+    <span class="sp"></span><span class="eanote" id="eaUpd"></span>
+  </div>
+  <div class="eabody">
+    <div><canvas id="eaCv" class="eacv" width="1080" height="1350"></canvas></div>
+    <div class="easide">
+      <button class="gold" id="eaDl" style="padding:12px">⬇ ดาวน์โหลดรูปการ์ด</button>
+      <label class="eanote" for="eaCap">แคปชันพร้อมโพสต์ (แก้ได้)</label>
+      <textarea id="eaCap"></textarea>
+      <button id="eaCopy">📋 คัดลอกแคปชัน</button>
+      <div class="eanote" style="margin-top:8px;color:var(--gold2);font-weight:600">พอร์ตทั้งหมดจากเว็บ (master-profit)</div>
+      <div id="eaPorts"></div>
+      <div class="eanote">ข้อมูลจากฟีด EA ของเว็บ 1percentis.com · ตัวเลขคิดจากไม้ที่ปิดแล้ว · % คิดจากทุนตั้งต้น</div>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<div class="ov on" id="startOv"><div class="box start">
+  <div class="logo">1% <span>Admin</span></div>
+  <p>แตะเพื่อเริ่ม และเปิดเสียงแจ้งเตือนเวลามีแชทเข้า</p>
+  <button class="gold" id="startBtn" style="font-size:18px;padding:13px 34px">เริ่มใช้งาน</button>
+</div></div>
+
+<div class="ov" id="setOv"><div class="box">
+  <h3>ตั้งค่าการเชื่อมต่อ</h3>
+  <label for="sUrl">URL ของ Apps Script (ลงท้าย /exec)</label>
+  <input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label for="sKey" id="sKeyLab">รหัสลับ (SECRET)</label>
+  <input id="sKey" type="password" autocomplete="off">
+  <div class="row"><button id="sTest">ทดสอบเสียง</button><button id="sSound"></button><span class="sp"></span>
+    <button id="sClose">ยกเลิก</button><button class="gold" id="sSave">บันทึก</button></div>
+</div></div>
+
+<div class="ov" id="pinOv"><div class="box">
+  <h3>ตั้ง PIN สำหรับเข้าแดชบอร์ด</h3>
+  <p class="when">ตั้งครั้งเดียว แอดมินทุกคนใช้ PIN นี้เข้า (อย่างน้อย 6 ตัว)</p>
+  <label for="pin1">PIN ใหม่</label>
+  <input id="pin1" type="password" inputmode="numeric" autocomplete="new-password">
+  <label for="pin2">ใส่ PIN อีกครั้ง</label>
+  <input id="pin2" type="password" inputmode="numeric" autocomplete="new-password">
+  <div class="when" id="pinMsg" style="margin-top:8px;color:#ff9a92"></div>
+  <div class="row"><span class="sp"></span><button class="gold" id="pinSave">ตั้ง PIN</button></div>
+</div></div>
+
+<div class="ov" id="srcOv"><div class="box">
+  <h3>ลูกค้าคนนี้มาจากไหน</h3>
+  <label for="srcType">ประเภท</label>
+  <select id="srcType"><option value="ads">📣 ยิงแอด</option><option value="link">🔗 ลิงก์ / แคมเปญ</option>
+    <option value="organic">🌱 ทักเอง (ออร์แกนิก)</option><option value="referral">🤝 เพื่อนแนะนำ</option><option value="unknown">❔ ไม่ทราบ</option></select>
+  <label for="srcAd">ชื่อแอด / แคมเปญ</label>
+  <input id="srcAd" list="adNames" placeholder="เช่น คอร์ส EA ธ.ค.">
+  <datalist id="adNames"></datalist>
+  <div class="row"><span class="sp"></span><button id="srcClose">ยกเลิก</button><button class="gold" id="srcSave">บันทึก</button></div>
+</div></div>
+
+<div class="ov" id="useOv"><div class="box">
+  <h3 id="useTitle">อัปเดต Usage</h3>
+  <label for="useLeft">เหลืออีก <b id="useVal" class="f">50%</b></label>
+  <input id="useLeft" type="range" min="0" max="100" step="5">
+  <label for="useReset">รีเซ็ตเมื่อไหร่ (ไม่บังคับ)</label>
+  <input id="useReset" placeholder="เช่น 03:00 หรือ จันทร์หน้า">
+  <div class="row"><button id="useOpen">เปิดหน้า Usage ↗</button><span class="sp"></span>
+    <button id="useClose">ยกเลิก</button><button class="gold" id="useSave">บันทึก</button></div>
+</div></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const POLL_MS = 15000;
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('adm2_'+k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('adm2_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const hash = new URLSearchParams(location.hash.slice(1));
+let cfg = { url: store.get('url', hash.get('url') || CONFIG.url), key: store.get('key', hash.get('k') || CONFIG.key), sound: store.get('sound', true) };
+const GAS = typeof google === 'object' && google.script && google.script.run;   // เปิดจากลิงก์ /exec
+if (GAS) cfg.url = 'gas';
+let data = null, tab = 'wait', filt = 'all', lastOk = 0, fails = 0, maxIn = null, demo = null;
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SRC = { line:['LINE','line'], fb:['FB','fb'], web:['WEB','web'] };
+const TYPE = { ads:['📣 แอด','ads','#d9b24c'], link:['🔗 ลิงก์','link','#4c8dff'], organic:['🌱 ทักเอง','organic','#3fbf7f'],
+               web:['🌐 หน้าเว็บ','','#b48cff'], referral:['🤝 เพื่อนแนะนำ','organic','#2fb3a6'], unknown:['❔ ไม่ทราบ','','#5a554c'] };
+const dur = ms => { const m = Math.max(0, Math.floor(ms/60000)); if (m < 1) return 'เมื่อสักครู่'; if (m < 60) return m + ' นาที';
+  const h = Math.floor(m/60); if (h < 24) return h + ' ชม.' + (m%60 && h < 6 ? ' ' + (m%60) + ' นาที' : ''); return Math.floor(h/24) + ' วัน'; };
+const now = () => Date.now();
+
+function statusOf(t){
+  if (t.closed) return 'closed';
+  if (t.lastIn > t.lastOut) return 'wait';
+  if (t.read && t.read >= t.lastOut) return 'seen';
+  return 'replied';
+}
+
+/* ---------- เสียง ---------- */
+let actx = null;
+function beep(){
+  if (!cfg.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    [[784,0],[1046,.15],[1318,.3]].forEach(([f,t]) => {
+      const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, actx.currentTime+t); g.gain.exponentialRampToValueAtTime(.45, actx.currentTime+t+.02);
+      g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+t+.25);
+      o.connect(g).connect(actx.destination); o.start(actx.currentTime+t); o.stop(actx.currentTime+t+.27);
+    });
+  }catch(e){}
+}
+function toast(t){
+  const [lab,k] = SRC[t.src] || ['?','web'];
+  const el = document.createElement('div'); el.className = 'toast';
+  const from = (t.srcType === 'ads' || t.srcType === 'link') && t.ad ? `<small>${TYPE[t.srcType][0]}: ${esc(t.ad)}</small>` : '';
+  el.innerHTML = `<div class="av ${k}">${lab}</div><div><b>${esc(t.name)}</b> ${from}<p>${esc(t.lastInText)}</p></div>`;
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.onclick = close; $('#toasts').prepend(el);
+  while ($('#toasts').children.length > 3) $('#toasts').lastChild.remove();
+  setTimeout(close, 10000);
+}
+
+/* ---------- แมว ---------- */
+function catSVG(left, fur, belly){
+  const mood = left >= 60 ? 'happy' : left >= 30 ? 'ok' : left > 0 ? 'tired' : 'sleep';
+  let eyes, mouth = '<path d="M74 86 q6 6 12 0 M86 86 q6 6 12 0" stroke="#3a2a22" stroke-width="2.6" fill="none" stroke-linecap="round"/>', extra = '';
+  if (mood === 'happy') eyes = '<path d="M60 72 q8 -9 16 0 M96 72 q8 -9 16 0" stroke="#2a1d17" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+  else if (mood === 'ok') eyes = '<g class="cat-eye"><ellipse cx="68" cy="71" rx="5.5" ry="7" fill="#2a1d17"/><circle cx="70" cy="68" r="2" fill="#fff"/></g><g class="cat-eye"><ellipse cx="104" cy="71" rx="5.5" ry="7" fill="#2a1d17"/><circle cx="106" cy="68" r="2" fill="#fff"/></g>';
+  else if (mood === 'tired'){ eyes = '<path d="M60 73 h15 M97 73 h15" stroke="#2a1d17" stroke-width="3.4" stroke-linecap="round"/><path d="M60 66 l14 4 M112 66 l-14 4" stroke="#2a1d17" stroke-width="2.4" stroke-linecap="round"/>';
+    mouth = '<path d="M78 90 q8 -5 16 0" stroke="#3a2a22" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    extra = '<path d="M122 50 q6 10 0 14 q-6 -4 0 -14z" fill="#8fd3ff"/>'; }
+  else { eyes = '<path d="M60 73 q8 6 16 0 M96 73 q8 6 16 0" stroke="#2a1d17" stroke-width="3.4" fill="none" stroke-linecap="round"/>';
+    extra = '<text class="zz" x="124" y="40" font-family="Prompt" font-size="16" font-weight="700" fill="#f0cf73">z</text><text class="zz" style="animation-delay:.7s" x="134" y="28" font-family="Prompt" font-size="12" font-weight="700" fill="#f0cf73">z</text>'; }
+  return `<svg viewBox="0 0 172 158" role="img" aria-label="แมว">
+    <g class="cat-tail">${fluffTail(fur)}</g>
+    <g class="cat-body">
+      ${fluff(86,118,38,24,9,30,fur)}
+      <ellipse cx="86" cy="118" rx="40" ry="26" fill="${fur}"/>${strands(86,118,40,26,16,"rgba(0,0,0,.10)")}
+      ${fluff(86,124,20,12,6,18,belly)}<ellipse cx="86" cy="124" rx="22" ry="14" fill="${belly}"/>
+      ${fluff(66,141,9,5,3,10,fur)}<ellipse cx="66" cy="141" rx="11" ry="7" fill="${fur}"/>
+      ${fluff(106,141,9,5,3,10,fur)}<ellipse cx="106" cy="141" rx="11" ry="7" fill="${fur}"/>
+      <path d="M42 60 L48 16 L80 42 Z" fill="${fur}" stroke="${fur}" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M130 60 L124 16 L92 42 Z" fill="${fur}" stroke="${fur}" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M52 50 L55 28 L70 42 Z" fill="#f4a7b4"/><path d="M120 50 L117 28 L102 42 Z" fill="#f4a7b4"/>
+      <path d="M55 46 l5 -6 M58 49 l6 -4 M117 46 l-5 -6 M114 49 l-6 -4" stroke="${belly}" stroke-width="2.2" stroke-linecap="round"/>
+      ${fluff(86,72,44,36,9,40,fur)}
+      <ellipse cx="86" cy="72" rx="46" ry="38" fill="${fur}"/>${strands(86,72,46,38,22,"rgba(0,0,0,.10)")}
+      <path d="M40 78 l-9 3 l8 4 l-7 5 l10 1 M132 78 l9 3 l-8 4 l7 5 l-10 1" fill="${fur}" stroke="${fur}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M78 36 q4 -8 8 -2 q4 -8 8 2" fill="${fur}" stroke="${fur}" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M80 40 q2 -4 4 0 M88 40 q2 -4 4 0" stroke="rgba(0,0,0,.12)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      ${fluff(86,86,19,12,4,18,belly)}<ellipse cx="86" cy="86" rx="22" ry="14" fill="${belly}"/>
+      <ellipse cx="56" cy="86" rx="8" ry="5" fill="#f4a7b4" opacity=".55"/><ellipse cx="116" cy="86" rx="8" ry="5" fill="#f4a7b4" opacity=".55"/>
+      ${eyes}<path d="M83 80 h6 l-3 4z" fill="#e0707f"/>${mouth}
+      <path d="M44 80 h-16 M44 86 l-14 4 M128 80 h16 M128 86 l14 4" stroke="#3a2a22" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+      ${extra}
+    </g></svg>`;
+}
+/* ขนแหลม: ปอยขนรอบวงรี (สุ่มคงที่ ไม่กระพริบ) */
+function fluff(cx, cy, rx, ry, len, n, fill){
+  let d = '';
+  for (let i = 0; i < n; i++){
+    const a0 = i / n * Math.PI * 2, a1 = (i + 0.5) / n * Math.PI * 2, a2 = (i + 1) / n * Math.PI * 2;
+    const L = len * (0.7 + 0.6 * (((i * 37) % 11) / 10)), tw = 0.18 * (((i * 13) % 3) - 1);
+    const P = (a, k) => [(cx + Math.cos(a) * (rx + k)).toFixed(1), (cy + Math.sin(a) * (ry + k)).toFixed(1)];
+    const [x0, y0] = P(a0, -2), [xt, yt] = P(a1 + tw, L), [x2, y2] = P(a2, -2);
+    d += (i ? 'L' : 'M') + x0 + ' ' + y0 + ' Q' + P(a1 - 0.05, L * 0.45).join(' ') + ' ' + xt + ' ' + yt + ' Q' + P(a1 + 0.12, L * 0.3).join(' ') + ' ' + x2 + ' ' + y2 + ' ';
+  }
+  return `<path d="${d}Z" fill="${fill}" stroke="${fill}" stroke-width="1.5" stroke-linejoin="round"/>`;
+}
+/* เส้นขนบางๆ บนตัว ให้ดูเป็นขนจริง */
+function strands(cx, cy, rx, ry, n, col){
+  let d = '';
+  for (let i = 0; i < n; i++){
+    const a = i / n * Math.PI * 2 + 0.2, k = 0.78 + 0.12 * ((i * 7) % 3);
+    const x = cx + Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k;
+    d += `M${x.toFixed(1)} ${y.toFixed(1)} l${(Math.cos(a) * 5).toFixed(1)} ${(Math.sin(a) * 5).toFixed(1)} `;
+  }
+  return `<path d="${d}" stroke="${col}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`;
+}
+/* หางขนฟู: ปอยขนเรียงตามเส้นโค้ง */
+function fluffTail(fill){
+  let o = '';
+  for (let i = 0; i <= 8; i++){
+    const t = i / 8, x = 112 + 40 * t - 6 * t * t, y = 116 - 10 * t - 40 * t * t, r = 6 + 5 * t;
+    o += fluff(x, y, r, r, 4 + 3 * t, 9, fill);
+  }
+  return o;
+}
+const MOOD = l => l >= 60 ? 'สบายมาก ใช้งานได้เต็มที่' : l >= 30 ? 'เริ่มเหนื่อย ใช้แบบประหยัดนะ' : l > 0 ? 'ใกล้หมดแรงแล้ว พักงานหนักก่อน' : 'หมดแรง รอรีเซ็ตก่อนนะ';
+const batColor = l => l >= 60 ? 'var(--green)' : l >= 30 ? 'var(--gold)' : 'var(--red)';
+const CATS = [ { id:'claude', name:'Claude', fur:'#e8956a', belly:'#fbe3d2' }, { id:'chatgpt', name:'ChatGPT', fur:'#9aa3ab', belly:'#e9edf0' } ];
+function renderCats(){
+  const u = (data && data.usage) || {};
+  $('#cats').innerHTML = CATS.map(c => {
+    const x = u[c.id]; const l = x ? x.left : null;
+    return `<div class="cat" data-c="${c.id}">
+      ${catSVG(l == null ? 50 : l, c.fur, c.belly)}
+      <div class="nm">${c.name}</div>
+      <div class="pct" style="color:${l == null ? 'var(--muted)' : batColor(l)}">${l == null ? '–' : l + '%'}</div>
+      <div class="bat"><i style="width:${l || 0}%;background:${l == null ? 'transparent' : batColor(l)}"></i></div>
+      <div class="mood">${l == null ? 'ยังไม่ได้ใส่ตัวเลข แตะเพื่ออัปเดต' : esc(MOOD(l))}</div>
+      <div class="mood">${x && x.reset ? 'รีเซ็ต ' + esc(x.reset) + ' · ' : ''}${x ? 'อัปเดต ' + dur(now() - x.updated) + (now() - x.updated > 60000 ? 'ก่อน' : '') : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- รายการแชท ---------- */
+function renderList(){
+  const ts = (data && data.threads) || [];
+  const counts = { wait:0, replied:0, seen:0, closed:0 };
+  let follow = 0;
+  ts.forEach(t => { const s = statusOf(t); counts[s]++; if (s === 'seen' && now() - t.read > CONFIG.followHours*3600e3) follow++; });
+  document.querySelectorAll('.tab').forEach(b => b.querySelector('.n').textContent = counts[b.dataset.t]);
+  $('#pWait').innerHTML = `ยังไม่ตอบ <b>${counts.wait}</b>`;
+  $('#pFollow').innerHTML = `ต้องตาม <b>${follow}</b>`;
+
+  let list = ts.filter(t => statusOf(t) === tab)
+    .filter(t => filt === 'all' || (filt === 'ads' ? (t.srcType === 'ads' || t.srcType === 'link') : t.src === filt));
+  if (tab === 'wait') list.sort((a,b) => a.lastIn - b.lastIn);       // รอนานสุดขึ้นก่อน
+  if (tab === 'seen') list.sort((a,b) => a.read - b.read);
+  const empty = { wait:'ตอบครบทุกคนแล้ว เยี่ยมมาก 🎉', replied:'ไม่มีแชทที่รอลูกค้าตอบ', seen:'ยังไม่มีลูกค้าที่อ่านแล้วเงียบ', closed:'ยังไม่มีเคสที่ปิด' };
+  $('#list').innerHTML = list.length ? list.map(t => {
+    const [lab,k] = SRC[t.src] || ['?','web'];
+    const ty = TYPE[t.srcType] || TYPE.unknown;
+    const s = statusOf(t);
+    let when = '', cls = '';
+    if (s === 'wait'){ const m = (now()-t.lastIn)/60000; when = 'รอตอบ ' + dur(now()-t.lastIn); if (m >= CONFIG.lateMin) cls = 'red'; }
+    else if (s === 'replied') when = 'ตอบไปเมื่อ ' + dur(now()-t.lastOut) + (t.lastOut && now()-t.lastOut > 60000 ? 'ก่อน' : '') + (t.src === 'line' ? ' · LINE ไม่บอกสถานะอ่าน' : ' · ลูกค้ายังไม่อ่าน');
+    else if (s === 'seen'){ when = 'ลูกค้าอ่านแล้ว ' + dur(now()-t.read) + 'ก่อน ยังไม่ตอบกลับ'; if (now()-t.read > CONFIG.followHours*3600e3) cls = 'red'; }
+    else when = 'ปิดเคสแล้ว · ทักมา ' + t.inCount + ' ครั้ง';
+    const fresh = s === 'wait' && now()-t.lastIn < 120000;
+    const acts = [];
+    if (s === 'wait') acts.push(`<button class="ok" data-a="replied">✓ ตอบแล้ว</button>`);
+    acts.push(`<button data-a="open">เปิดแชท ↗</button>`);
+    acts.push(s === 'closed' ? `<button data-a="reopen">เปิดเคสใหม่</button>` : `<button data-a="close">ปิดเคส</button>`);
+    return `<div class="card ${cls === 'red' && s === 'wait' ? 'late' : ''} ${fresh ? 'fresh' : ''}" data-k="${esc(t.key)}">
+      <div class="av ${k}">${lab}</div>
+      <div><div class="ch"><b>${esc(t.name)}</b><span class="tag ${ty[1]}" data-a="src">${ty[0]}${t.ad ? ': ' + esc(t.ad) : ''}</span></div>
+      <div class="ct">${esc(t.lastInText)}</div>
+      <div class="cm"><span class="when ${cls}">${when}</span><span class="acts">${acts.join('')}</span></div></div></div>`;
+  }).join('') : `<div class="empty">${empty[tab]}</div>`;
+}
+
+/* ---------- สถิติที่มา ---------- */
+function renderStats(){
+  const st = (data && data.stats) || { week:{ total:0, byType:{}, byAd:{} }, today:{ total:0, byType:{} } };
+  const w = st.week;
+  $('#pToday').innerHTML = `ลูกค้าใหม่วันนี้ <b>${st.today.total}</b>`;
+  $('#kWeek').textContent = w.total;
+  const adsN = (w.byType.ads || 0) + (w.byType.link || 0);
+  $('#kAds').textContent = w.total ? Math.round(adsN / w.total * 100) + '%' : '0%';
+  // ตอบเฉลี่ยวันนี้: เวลาจากข้อความล่าสุดถึงตอบ ของเธรดที่ตอบแล้ววันนี้ (ประมาณ)
+  const d0 = new Date(); d0.setHours(0,0,0,0);
+  const rs = ((data && data.threads) || []).filter(t => t.lastOut > d0.getTime() && t.lastIn && t.lastOut >= t.lastIn).map(t => t.lastOut - t.lastIn);
+  $('#kResp').textContent = rs.length ? dur(rs.reduce((a,b)=>a+b,0)/rs.length) : '–';
+  const order = ['ads','link','organic','web','referral','unknown'];
+  $('#srcbar').innerHTML = w.total ? order.filter(k => w.byType[k]).map(k => `<i style="width:${w.byType[k]/w.total*100}%;background:${TYPE[k][2]}" title="${TYPE[k][0]}"></i>`).join('') : '';
+  $('#legend').innerHTML = order.filter(k => w.byType[k]).map(k => `<span><i style="background:${TYPE[k][2]}"></i>${TYPE[k][0]} ${w.byType[k]}</span>`).join('') || '<span>ยังไม่มีลูกค้าใหม่ในสัปดาห์นี้</span>';
+  const ads = Object.entries(w.byAd || {}).sort((a,b) => b[1]-a[1]).slice(0,6);
+  const mx = Math.max(1, ...ads.map(a => a[1]));
+  $('#ads').innerHTML = ads.length ? '<div class="when" style="margin-bottom:2px">แอดที่ดึงลูกค้ามามากสุด</div>' + ads.map(([n,v]) =>
+    `<div class="adrow"><span class="n">${esc(n)}</span><span class="v">${v} คน</span><span class="bar"><i style="width:${v/mx*100}%"></i></span></div>`).join('') : '';
+  $('#adNames').innerHTML = Object.keys(w.byAd || {}).map(n => `<option value="${esc(n)}">`).join('');
+}
+
+function renderStatus(){
+  const isDemo = !cfg.url;
+  $('#demo').style.display = isDemo ? 'block' : 'none';
+  if (isDemo){ $('#dot').className = 'dot'; $('#stxt').textContent = 'ยังไม่ได้เชื่อมต่อ'; return; }
+  if (fails > 1){ $('#dot').className = 'dot bad'; $('#stxt').textContent = 'เชื่อมต่อไม่ได้' + (lastOk ? ' · ข้อมูลล่าสุด ' + dur(now()-lastOk) + 'ก่อน' : ''); return; }
+  if (lastOk){ $('#dot').className = 'dot ok'; $('#stxt').textContent = 'ออนไลน์'; }
+}
+function render(){ renderList(); renderStats(); renderCats(); renderStatus(); }
+
+function ingest(d){
+  const ts = d.threads || [];
+  const top = Math.max(0, ...ts.map(t => t.lastIn || 0));
+  if (maxIn !== null){
+    const fresh = ts.filter(t => t.lastIn > maxIn && t.lastIn > t.lastOut).sort((a,b) => a.lastIn - b.lastIn);
+    fresh.forEach((t,i) => setTimeout(() => toast(t), i*400));
+    if (fresh.length){ beep(); if (tab !== 'wait'){ tab = 'wait'; syncTabs(); } }
+  }
+  maxIn = Math.max(maxIn || 0, top);
+  data = d; render();
+}
+
+/* ---------- เซิร์ฟเวอร์ ---------- */
+const api = q => cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(cfg.key) + '&' + new URLSearchParams(q) + '&t=' + now();
+const call = q => GAS
+  ? new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(cfg.key, q))
+  : fetch(api(q), { cache:'no-store' }).then(r => r.json());
+async function poll(){
+  if (!cfg.url){ demoTick(); return; }
+  if (GAS && !cfg.key){ $('#dot').className = 'dot'; $('#stxt').textContent = 'ใส่ PIN ก่อน กด ⚙'; return; }
+  try{
+    const d = await call({ action:'feed' });
+    if (!d.ok) throw new Error(d.error || 'error');
+    lastOk = now(); fails = 0; ingest(d);
+  }catch(e){ fails++; renderStatus(); const msg = String(e.message); if (msg.includes('รหัส')) $('#stxt').textContent = msg.includes('หลายครั้ง') ? msg : (GAS ? 'PIN ไม่ถูกต้อง กด ⚙' : 'รหัสลับไม่ถูกต้อง กด ⚙');
+    if (GAS && msg === 'รหัสไม่ถูกต้อง'){ cfg.key = ''; store.set('key', ''); if (!$('#startOv').classList.contains('on')) askLogin(); } }
+}
+async function act(q, local){
+  local(); render();
+  if (!cfg.url) return;
+  try{ const r = await call(q); if (!r.ok) throw 0; }
+  catch(e){ toast({ src:'web', name:'บันทึกไม่สำเร็จ', lastInText:'ลองใหม่อีกครั้ง หรือเช็กอินเทอร์เน็ต' }); }
+  setTimeout(poll, 800);
+}
+const find = k => data.threads.find(t => t.key === k);
+
+/* ---------- โหมดตัวอย่าง ---------- */
+function demoTick(){
+  const n = now(), m = 60000;
+  if (!demo){
+    demo = { ok:true, threads:[
+      { key:'line:a', src:'line', name:'คุณนภา', lastIn:n-34*m, lastInText:'สนใจคอร์ส EA ค่ะ ราคาเท่าไหร่คะ', lastOut:0, read:0, closed:false, srcType:'ads', ad:'คอร์ส EA ธ.ค.', inCount:2, firstTs:n-34*m },
+      { key:'fb:b', src:'fb', name:'Somchai FX', lastIn:n-9*m, lastInText:'Copy trade ขั้นต่ำเท่าไหร่ครับ', lastOut:0, read:0, closed:false, srcType:'ads', ad:'Copy Trade Master', inCount:1, firstTs:n-9*m },
+      { key:'web:c', src:'web', name:'ผู้เยี่ยมชมเว็บ', lastIn:n-3*m, lastInText:'อยากสมัครสมาชิก ทำยังไงครับ', lastOut:0, read:0, closed:false, srcType:'web', ad:'', inCount:1, firstTs:n-3*m },
+      { key:'fb:d', src:'fb', name:'Mint Trader', lastIn:n-5*3600e3, lastInText:'ขอเลขบัญชีโอนหน่อยค่ะ', lastOut:n-4.8*3600e3, read:n-4.7*3600e3, closed:false, srcType:'link', ad:'ig-bio', inCount:3, firstTs:n-30*3600e3 },
+      { key:'fb:e', src:'fb', name:'คุณเอ', lastIn:n-26*3600e3, lastInText:'ขอคิดดูก่อนนะครับ', lastOut:n-25*3600e3, read:n-24*3600e3, closed:false, srcType:'ads', ad:'คอร์ส EA ธ.ค.', inCount:4, firstTs:n-50*3600e3 },
+      { key:'line:f', src:'line', name:'Bank', lastIn:n-2*3600e3, lastInText:'EA ใช้กับ Exness ได้ไหม', lastOut:n-100*m, read:0, closed:false, srcType:'unknown', ad:'', inCount:1, firstTs:n-2*3600e3 },
+      { key:'line:g', src:'line', name:'คุณต้น', lastIn:n-28*3600e3, lastInText:'โอนแล้วครับ ขอบคุณครับ', lastOut:n-27*3600e3, read:0, closed:true, srcType:'organic', ad:'', inCount:6, firstTs:n-80*3600e3 } ],
+      stats:{ week:{ total:23, byType:{ ads:12, link:3, organic:5, web:2, unknown:1 }, byAd:{ 'คอร์ส EA ธ.ค.':7, 'Copy Trade Master':5, 'ig-bio':3 } }, today:{ total:4, byType:{ ads:2, web:1, unknown:1 } } },
+      usage:{ claude:{ left:65, reset:'03:00', updated:n-20*m }, chatgpt:{ left:25, reset:'พรุ่งนี้', updated:n-2*3600e3 } }, n:0 };
+    ingest(demo); return;
+  }
+  demo.n++;
+  if (demo.n % 3 === 0){
+    const pool = [['line','คุณฝน','ขอสอบถามเรื่องคอร์สค่ะ','ads','คอร์ส EA ธ.ค.'],['fb','Arm Trading','EA ตัวไหนเหมาะกับพอร์ตเล็กครับ','ads','Copy Trade Master'],['web','ผู้เยี่ยมชมเว็บ','มีคอร์สสอนพื้นฐานไหมครับ','web','']];
+    const p = pool[(demo.n/3) % pool.length];
+    demo.threads.unshift({ key:p[0]+':x'+demo.n, src:p[0], name:p[1], lastIn:now(), lastInText:p[2], lastOut:0, read:0, closed:false, srcType:p[3], ad:p[4], inCount:1, firstTs:now() });
+  }
+  ingest(demo);
+}
+
+/* ---------- ปุ่ม ---------- */
+function syncTabs(){ document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab)); }
+$('#tabs').onclick = e => { const b = e.target.closest('.tab'); if (!b) return; tab = b.dataset.t; syncTabs(); renderList(); };
+$('#filters').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; filt = b.dataset.f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); renderList(); };
+let srcKey = null;
+$('#list').onclick = e => {
+  const el = e.target.closest('[data-a]'); const card = e.target.closest('.card'); if (!el || !card) return;
+  const k = card.dataset.k, t = find(k); if (!t) return;
+  const a = el.dataset.a;
+  if (a === 'replied') act({ action:'replied', key:k }, () => { t.lastOut = now(); });
+  else if (a === 'close') act({ action:'close', key:k }, () => { t.closed = true; });
+  else if (a === 'reopen') act({ action:'reopen', key:k }, () => { t.closed = false; });
+  else if (a === 'open') window.open(t.src === 'line' ? CONFIG.lineInbox : t.src === 'fb' ? CONFIG.fbInbox : '#', '_blank');
+  else if (a === 'src'){ srcKey = k; $('#srcType').value = TYPE[t.srcType] ? t.srcType : 'unknown'; $('#srcAd').value = t.ad || ''; $('#srcOv').classList.add('on'); }
+};
+$('#srcClose').onclick = () => $('#srcOv').classList.remove('on');
+$('#srcSave').onclick = () => { const t = find(srcKey); const ty = $('#srcType').value, ad = $('#srcAd').value.trim();
+  $('#srcOv').classList.remove('on'); if (t) act({ action:'setsrc', key:srcKey, type:ty, ad }, () => { t.srcType = ty; t.ad = ad; }); };
+
+let useTool = null;
+$('#cats').onclick = e => { const c = e.target.closest('.cat'); if (!c) return; useTool = c.dataset.c;
+  const x = ((data && data.usage) || {})[useTool] || { left:50, reset:'' };
+  $('#useTitle').textContent = 'อัปเดต Usage ของ ' + (useTool === 'claude' ? 'Claude' : 'ChatGPT');
+  $('#useLeft').value = x.left; $('#useVal').textContent = x.left + '%'; $('#useReset').value = x.reset || '';
+  $('#useOpen').style.display = useTool === 'claude' ? '' : 'none'; $('#useOv').classList.add('on'); };
+$('#useLeft').oninput = e => $('#useVal').textContent = e.target.value + '%';
+$('#useOpen').onclick = () => window.open(CONFIG.claudeUsage, '_blank');
+$('#useClose').onclick = () => $('#useOv').classList.remove('on');
+$('#useSave').onclick = () => { const left = +$('#useLeft').value, reset = $('#useReset').value.trim(); $('#useOv').classList.remove('on');
+  act({ action:'usage', tool:useTool, left, reset }, () => { data.usage = data.usage || {}; data.usage[useTool] = { left, reset, updated:now() }; }); };
+
+$('#startBtn').onclick = () => { try{ actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); }catch(e){}
+  $('#startOv').classList.remove('on'); try{ document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+  if (GAS && !cfg.key) askLogin(); };
+function askLogin(){
+  google.script.run.withSuccessHandler(s => { if (s && !s.hasPin) $('#pinOv').classList.add('on'); else $('#gear').click(); })
+    .withFailureHandler(() => $('#gear').click()).pinStatus();
+}
+$('#pinSave').onclick = () => {
+  const a = $('#pin1').value.trim(), b = $('#pin2').value.trim();
+  if (a.length < 6) return $('#pinMsg').textContent = 'PIN ต้องยาวอย่างน้อย 6 ตัว';
+  if (a !== b) return $('#pinMsg').textContent = 'PIN สองช่องไม่ตรงกัน';
+  $('#pinMsg').textContent = 'กำลังบันทึก…';
+  google.script.run.withSuccessHandler(r => {
+    if (!r || !r.ok){ $('#pinMsg').textContent = (r && r.error) || 'ตั้ง PIN ไม่สำเร็จ'; if (r && /มี PIN/.test(r.error)) { $('#pinOv').classList.remove('on'); $('#gear').click(); } return; }
+    cfg.key = a; store.set('key', a); $('#pinOv').classList.remove('on'); fails = 0; poll();
+  }).withFailureHandler(() => $('#pinMsg').textContent = 'เชื่อมต่อไม่ได้ ลองใหม่').createPin(a);
+};
+const soundLabel = () => $('#sSound').textContent = cfg.sound ? 'เสียง: เปิด' : 'เสียง: ปิด';
+if (GAS){ $('#sUrl').parentNode.removeChild($('#sUrl').previousElementSibling); $('#sUrl').style.display = 'none'; $('#sKeyLab').textContent = 'PIN'; $('#sKey').setAttribute('inputmode', 'numeric'); }
+$('#gear').onclick = () => { $('#sUrl').value = GAS ? 'gas' : cfg.url; $('#sKey').value = cfg.key; soundLabel(); $('#setOv').classList.add('on'); };
+$('#sSound').onclick = () => { cfg.sound = !cfg.sound; soundLabel(); };
+$('#sTest').onclick = () => { const s = cfg.sound; cfg.sound = true; beep(); cfg.sound = s;
+  toast({ src:'line', name:'ทดสอบ', lastInText:'แชทเด้งหน้าตาแบบนี้', srcType:'ads', ad:'แอดตัวอย่าง' }); };
+$('#sClose').onclick = () => { cfg.sound = store.get('sound', true); $('#setOv').classList.remove('on'); };
+$('#sSave').onclick = () => { cfg.url = GAS ? 'gas' : $('#sUrl').value.trim(); cfg.key = $('#sKey').value.trim();
+  (GAS ? ['key','sound'] : ['url','key','sound']).forEach(k => store.set(k, cfg[k])); $('#setOv').classList.remove('on');
+  data = null; maxIn = null; demo = null; fails = 0; lastOk = 0; poll(); };
+
+const tick = () => { $('#clock').textContent = new Date().toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit' }); };
+tick(); setInterval(tick, 10000);
+setInterval(() => { if (data){ renderList(); renderCats(); renderStatus(); } }, 30000);
+poll(); setInterval(poll, POLL_MS);
+
+/* ---------- สรุป EA (การ์ดสำหรับโค้ชโพสต์) ---------- */
+const EA = { data:null, sel:null, mode:'day', off:0 };
+const BKK = 7 * 3600;
+const dayKey = t => Math.floor((t + BKK) / 86400);                          // เลขวันตามเวลาไทย
+const weekStart = dk => dk - ((dk + 3) % 7);                                 // วันจันทร์ของสัปดาห์นั้น
+const TH_M = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_D = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const dkDate = dk => new Date(dk * 864e5);                                  // ใช้ getUTC* อ่านเป็นวันที่ไทย
+const fmtDay = dk => { const d = dkDate(dk); return d.getUTCDate() + ' ' + TH_M[d.getUTCMonth()] + ' ' + (d.getUTCFullYear() + 543); };
+const fmtShort = dk => { const d = dkDate(dk); return d.getUTCDate() + ' ' + TH_M[d.getUTCMonth()]; };
+const nf = (v, dp = 2) => Number(v).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + nf(Math.abs(v));
+
+function eaRange(){
+  const today = dayKey(Date.now() / 1000);
+  if (EA.mode === 'day'){ const d = today + EA.off; return { a:d, b:d, label: fmtDay(d) }; }
+  const w = weekStart(today) + EA.off * 7;
+  return { a:w, b:w + 6, label: fmtShort(w) + ' – ' + fmtDay(w + 6) };
+}
+function eaStats(ea, r){
+  const deals = ea.deals.filter(d => { const k = dayKey(d[0]); return k >= r.a && k <= r.b; });
+  const before = ea.deals.filter(d => dayKey(d[0]) < r.a).reduce((s, d) => s + d[1], 0);
+  const profit = deals.reduce((s, d) => s + d[1], 0);
+  const wins = deals.filter(d => d[1] > 0).length;
+  const cap = ea.capital || 0;
+  let bal = cap + before, peak = bal, dd = 0, ddAmt = 0;
+  const curve = [[r.a * 86400 - BKK, 0]];
+  let cum = 0;
+  deals.forEach(d => { cum += d[1]; bal += d[1]; curve.push([d[0], cum]);
+    if (bal > peak) peak = bal; const x = cap ? (peak - bal) / peak : 0; if (peak - bal > ddAmt){ ddAmt = peak - bal; if (cap) dd = x; } else if (x > dd) dd = x; });
+  // แท่ง: รายวัน = รายชั่วโมง (H1) · รายสัปดาห์ = รายวัน
+  const bars = EA.mode === 'day'
+    ? Array.from({ length:24 }, (_, h) => ({ lab: String(h).padStart(2, '0'), v: 0 }))
+    : Array.from({ length:7 }, (_, i) => ({ lab: TH_D[(dkDate(r.a + i).getUTCDay())], v: 0 }));
+  deals.forEach(d => {
+    const i = EA.mode === 'day' ? Math.floor(((d[0] + BKK) % 86400) / 3600) : dayKey(d[0]) - r.a;
+    if (bars[i]) bars[i].v += d[1];
+  });
+  const allProfit = ea.deals.filter(d => dayKey(d[0]) <= r.b).reduce((t, d) => t + d[1], 0);
+  const firstDay = ea.deals.length ? dayKey(ea.deals[0][0]) : r.a;
+  return { allProfit, firstDay, n: deals.length, wins, profit, pct: ea.capital ? profit / ea.capital * 100 : null, dd: dd * 100, ddAmt, curve, bars, endBal: cap + before + profit };
+}
+
+function eaDraw(){
+  const ea = EA.data && EA.data.eas[EA.sel]; const cv = $('#eaCv'), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height, r = eaRange();
+  $('#eaWhen').textContent = r.label;
+  $('#eaNext').disabled = EA.off >= 0;
+  if (!EA.fontsOk){ EA.fontsOk = true; Promise.all(['700 40px Cinzel', '400 30px "Noto Sans Thai"', '700 30px "Noto Sans Thai"', '700 40px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(eaDraw, () => {}); }
+  g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
+  const grd = g.createRadialGradient(W * .5, 0, 50, W * .5, 0, 1000); grd.addColorStop(0, 'rgba(214,173,82,.14)'); grd.addColorStop(1, 'rgba(214,173,82,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(214,173,82,.45)'; g.lineWidth = 2; rr(g, 24, 24, W - 48, H - 48, 28); g.stroke();
+  const F = (w, sz, fam) => g.font = w + ' ' + sz + 'px ' + (fam === 'mono' ? '"JetBrains Mono", monospace' : fam === 'cinzel' ? 'Cinzel, serif' : '"Noto Sans Thai", sans-serif');
+  EA.farm = null;
+  if (!ea){ F(600, 40); g.fillStyle = '#938d82'; g.textAlign = 'center'; g.fillText('ยังไม่มีข้อมูล EA', W / 2, H / 2); return; }
+  const s = eaStats(ea, r), up = s.profit >= 0, col = up ? '#55c98a' : '#e46b6b';
+  const sk = eaSkin(ea.name), disp = sk.name;
+  const cent = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (ea.unit === 'USC' ? '¢' : '') + nf(Math.abs(v));
+  ea._disp = disp; ea._cent = cent;
+  // หัวการ์ด (แบบหัวเว็บ)
+  g.textAlign = 'left'; g.fillStyle = '#d6ad52'; F(700, 64, 'cinzel'); g.fillText('1%', 70, 112);
+  const lw = g.measureText('1%').width; g.fillStyle = '#f4d889'; F(700, 34, 'cinzel'); g.fillText('IS ACADEMY', 70 + lw + 16, 92);
+  g.fillStyle = '#d6ad52'; F(500, 22); g.fillText('1% EA FARM · ' + (EA.mode === 'day' ? 'สรุปผลรายวัน' : 'สรุปผลรายสัปดาห์'), 70 + lw + 17, 124);
+  g.textAlign = 'right'; g.fillStyle = '#f4f0e7'; F(600, 30); g.fillText(r.label, W - 70, 92);
+  g.fillStyle = '#938d82'; F(400, 22, 'mono'); g.fillText(ea.capital ? 'ทุน ¢' + nf(ea.capital, 0) : 'หน่วย ' + ea.unit, W - 70, 124); g.textAlign = 'left';
+  // ฉากฟาร์มพิกเซล + หุ่นประจำ EA
+  EA.farm = [60, 160, W - 120, 330, sk, up, s.profit !== 0, cent(s.profit)];
+  drawFarm(g, ...EA.farm, (performance.now() / 1000));
+  // ชื่อ EA (ป้ายแบบเว็บ) + กำไร
+  F(700, 38); const tw = g.measureText(disp.toUpperCase()).width + 44;
+  g.fillStyle = 'rgba(8,8,8,.85)'; rr(g, 70, 520, tw, 62, 10); g.fill(); g.strokeStyle = sk.body; g.lineWidth = 3; g.stroke();
+  g.fillStyle = sk.body; g.fillText(disp.toUpperCase(), 92, 564);
+  g.fillStyle = '#938d82'; F(400, 24); g.fillText(EA.mode === 'day' ? 'เก็บเข้าคลังวันนี้' : 'เก็บเข้าคลังสัปดาห์นี้', 70 + tw + 22, 562);
+  g.fillStyle = col; F(700, 104, 'mono'); g.fillText(cent(s.profit), 64, 690);
+  const pw = g.measureText(cent(s.profit)).width;
+  if (s.pct != null){ g.fillStyle = col; F(700, 44, 'mono'); g.fillText((s.pct >= 0 ? '+' : '−') + nf(Math.abs(s.pct)) + '%', 64 + pw + 26, 690); }
+  const after = ea.deals.filter(d => dayKey(d[0]) > r.b).reduce((t, d) => t + d[1], 0);
+  const real = !!(ea.mt5 && ea.capital);
+  const tot = real ? ea.mt5.balance - ea.capital - after : s.allProfit + (ea.prior || 0), totPct = ea.capital ? tot / ea.capital * 100 : null;
+  ea._tot = tot; ea._real = real;
+  const box2 = (x, w, lab, val, sub, c) => { const y = 725; g.fillStyle = '#11100e'; rr(g, x, y, w, 112, 18); g.fill(); g.strokeStyle = 'rgba(214,173,82,.22)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#938d82'; F(400, 22); g.fillText(lab, x + 24, y + 38); g.fillStyle = c; F(700, 40, 'mono'); g.fillText(val, x + 24, y + 88);
+    if (sub){ const vw = g.measureText(val).width; g.fillStyle = '#938d82'; F(400, 21, 'mono'); g.fillText(sub, x + 24 + vw + 14, y + 88); } };
+  box2(70, 455, 'กำไรรวมทั้งพอร์ต' + (real || ea.prior != null ? '' : ' (ตั้งแต่ ' + fmtShort(s.firstDay) + ')'), totPct != null ? (totPct >= 0 ? '+' : '−') + nf(Math.abs(totPct)) + '%' : cent(tot), totPct != null ? cent(tot) : '', tot >= 0 ? '#55c98a' : '#e46b6b');
+  box2(555, 455, 'Drawdown สูงสุด', ea.capital ? nf(s.dd) + '%' : (s.ddAmt ? '−¢' + nf(s.ddAmt) : '¢0.00'), ea.capital && s.ddAmt ? '−¢' + nf(s.ddAmt) : '', s.dd > 10 ? '#e46b6b' : '#f4d889');
+  // กราฟแท่ง: ถ้ามีข้อมูลจาก MT5 = แท่งเทียน H1 จริง + จุดเข้า/ออกไม้ · ไม่งั้น = กำไร/ขาดทุนรายชั่วโมง
+  const bx = 70, by = 885, bw = W - 140, bh = 150;
+  const T0 = r.a * 86400 - BKK, T1 = (r.b + 1) * 86400 - BKK;
+  const cBars = ea.mt5 ? ea.mt5.bars.filter(b => b[0] >= T0 && b[0] < T1) : [];
+  if (cBars.length) drawCandles(g, F, ea, cBars, T0, T1, bx, by, bw, bh);
+  else {
+    g.fillStyle = '#f4f0e7'; F(600, 28); g.fillText(EA.mode === 'day' ? 'กำไร/ขาดทุน รายชั่วโมง (H1)' : 'กำไร/ขาดทุน รายวัน', bx, by);
+    const mx = Math.max(1e-9, ...s.bars.map(b => Math.abs(b.v))), zero = by + 30 + bh / 2, slot = bw / s.bars.length;
+    g.strokeStyle = 'rgba(214,173,82,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, zero); g.lineTo(bx + bw, zero); g.stroke();
+    s.bars.forEach((b, i) => { const h = Math.abs(b.v) / mx * (bh / 2 - 10), x = bx + i * slot + slot * .18, w = slot * .64;
+      g.fillStyle = b.v >= 0 ? '#55c98a' : '#e46b6b'; if (b.v) { rr(g, x, b.v >= 0 ? zero - h : zero, w, Math.max(h, 2), Math.min(6, w / 2)); g.fill(); }
+      if (EA.mode === 'week' || i % 3 === 0){ g.fillStyle = '#938d82'; F(500, 20); g.textAlign = 'center'; g.fillText(b.lab, x + w / 2, by + 30 + bh + 22); g.textAlign = 'left'; } });
+  }
+  // กราฟกำไรสะสม
+  const cx = 70, cy = 1135, cw = W - 140, ch = 82;
+  g.fillStyle = '#f4f0e7'; F(600, 26); g.fillText('กราฟการเติบโต (กำไรสะสม)', cx, cy);
+  const t0 = r.a * 86400 - BKK, t1 = (r.b + 1) * 86400 - BKK;
+  const vals = s.curve.map(p => p[1]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = Math.max(1e-9, hi - lo);
+  const X = t => cx + (Math.min(t, t1) - t0) / (t1 - t0) * cw, Y = v => cy + 25 + ch - (v - lo) / span * ch;
+  g.strokeStyle = 'rgba(214,173,82,.18)'; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(cx, Y(0)); g.lineTo(cx + cw, Y(0)); g.stroke(); g.setLineDash([]);
+  if (s.curve.length > 1){
+    const fill = g.createLinearGradient(0, cy + 25, 0, cy + 25 + ch); fill.addColorStop(0, up ? 'rgba(85,201,138,.35)' : 'rgba(228,107,107,.35)'); fill.addColorStop(1, 'rgba(0,0,0,0)');
+    g.beginPath(); g.moveTo(X(s.curve[0][0]), Y(0)); s.curve.forEach(p => g.lineTo(X(p[0]), Y(p[1]))); g.lineTo(X(s.curve[s.curve.length - 1][0]), Y(0)); g.closePath(); g.fillStyle = fill; g.fill();
+    g.beginPath(); s.curve.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
+  } else { g.fillStyle = '#938d82'; F(500, 24); g.fillText('ไม่มีไม้ปิดในช่วงนี้', cx, cy + 25 + ch / 2); }
+  // ท้ายการ์ด
+  g.fillStyle = '#d6ad52'; F(700, 28, 'cinzel'); g.fillText('TRADE WITH A SYSTEM.', 70, H - 62);
+  g.textAlign = 'right'; g.fillStyle = '#938d82'; F(500, 22); g.fillText('1percentis.com · ผลในอดีตไม่ได้รับประกันผลในอนาคต', W - 70, H - 64); g.textAlign = 'left';
+  // แคปชัน
+  $('#eaCap').value = [
+    '🤖 สรุปผล EA ' + ea._disp + (EA.mode === 'day' ? ' ประจำวันที่ ' : ' ประจำสัปดาห์ ') + r.label,
+    '',
+    (up ? '💰 กำไร ' : '🔻 ขาดทุน ') + sgn(s.profit) + ' ' + ea.unit + (s.pct != null ? ' (' + (s.pct >= 0 ? '+' : '−') + nf(Math.abs(s.pct)) + '% ของทุน ' + nf(ea.capital, 0) + ' ' + ea.unit + ')' : ''),
+    '📈 กำไรรวมทั้งพอร์ต ' + (ea.capital ? (ea._tot >= 0 ? '+' : '−') + nf(Math.abs(ea._tot / ea.capital * 100)) + '%' + (ea._real ? ' (' + sgn(ea._tot) + ' ' + ea.unit + ')' : '') : sgn(ea._tot) + ' ' + ea.unit) + (ea._real || ea.prior != null ? '' : ' (ตั้งแต่ ' + fmtDay(s.firstDay) + ')'),
+    '📉 Drawdown สูงสุด ' + (ea.capital ? nf(s.dd) + '%' : '−' + nf(s.ddAmt) + ' ' + ea.unit),
+    '',
+    '🪙 1% EA Farm · ฟาร์มบอทเก็บเหรียญทุกวัน · เทรดด้วยระบบ ไม่ใช่อารมณ์ 💛',
+    'สนใจ Copy / ใช้ EA ทักแชทได้เลย',
+    '',
+    '⚠️ ผลการเทรดในอดีตไม่ได้รับประกันผลในอนาคต การลงทุนมีความเสี่ยง',
+    '#1PercentIsAcademy #1PercentEAFarm #' + ea._disp.replace(/[^A-Za-z0-9ก-๙]/g, '') + ' #เทรดด้วยระบบ'
+  ].join('\n');
+  EA.base = EA.base || document.createElement('canvas'); EA.base.width = W; EA.base.height = H; EA.base.getContext('2d').drawImage(cv, 0, 0);
+  if (!EA.raf) EA.raf = requestAnimationFrame(eaTick);
+}
+function eaTick(ts){
+  if (!$('#eaOv').classList.contains('on')){ EA.raf = 0; return; }
+  EA.raf = requestAnimationFrame(eaTick);
+  if (!EA.farm || ts - (EA.lt || 0) < 40) return; EA.lt = ts;
+  const g = $('#eaCv').getContext('2d'), f = EA.farm;
+  g.drawImage(EA.base, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12);
+  drawFarm(g, ...f, ts / 1000);
+}
+function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
+  const m = ea.mt5, dg = Math.min(m.digits || 2, 3);
+  g.fillStyle = '#f4f0e7'; F(600, 26); g.fillText('กราฟราคา H1 · ' + m.symbol, bx, by);
+  const deals = m.deals.filter(d => d[0] >= T0 && d[0] < T1);
+  let lo = Math.min(...bars.map(b => b[3])), hi = Math.max(...bars.map(b => b[2]));
+  deals.forEach(d => { lo = Math.min(lo, d[3]); hi = Math.max(hi, d[3]); });
+  const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
+  const top = by + 22, H = bh + 8, slot = bw / ((T1 - T0) / 3600);
+  const X = t => bx + (t - T0) / 3600 * slot, Y = p => top + (hi - p) / (hi - lo) * H;
+  g.strokeStyle = '#1f1d19'; g.lineWidth = 1;
+  for (let i = 0; i <= 3; i++){ const p = lo + (hi - lo) * i / 3, y = Y(p);
+    g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + bw, y); g.stroke();
+    g.fillStyle = '#6f6a61'; F(500, 17); g.textAlign = 'right'; g.fillText(nf(p, dg), bx + bw, y - 4); g.textAlign = 'left'; }
+  const cw = Math.max(2, slot * .62);
+  bars.forEach(b => { const x = X(b[0]) + slot / 2, up = b[4] >= b[1], c = up ? '#55c98a' : '#e46b6b';
+    g.strokeStyle = c; g.lineWidth = Math.max(1, cw / 6); g.beginPath(); g.moveTo(x, Y(b[2])); g.lineTo(x, Y(b[3])); g.stroke();
+    g.fillStyle = c; const y1 = Y(Math.max(b[1], b[4])), y2 = Y(Math.min(b[1], b[4])); g.fillRect(x - cw / 2, y1, cw, Math.max(1.5, y2 - y1)); });
+  const s = Math.max(5, Math.min(10, cw * .55));
+  deals.forEach(d => { const x = X(d[0]), y = Y(d[3]);
+    if (d[2] === 0){ const buy = d[1] === 0; g.fillStyle = buy ? '#2f7bff' : '#ff5a36'; g.beginPath();
+      if (buy){ g.moveTo(x, y - s); g.lineTo(x - s * .8, y + s * .6); g.lineTo(x + s * .8, y + s * .6); }
+      else { g.moveTo(x, y + s); g.lineTo(x - s * .8, y - s * .6); g.lineTo(x + s * .8, y - s * .6); }
+      g.closePath(); g.fill(); }
+    else { g.fillStyle = d[5] >= 0 ? '#f4d889' : '#938d82'; g.beginPath(); g.arc(x, y, s * .45, 0, Math.PI * 2); g.fill(); } });
+  const days = (T1 - T0) / 86400 > 1;
+  g.fillStyle = '#938d82'; F(500, 20); g.textAlign = 'center';
+  for (let t = T0; t < T1; t += days ? 86400 : 3 * 3600){
+    const k = dayKey(t), lab = days ? TH_D[dkDate(k).getUTCDay()] + ' ' + dkDate(k).getUTCDate() : String(Math.round(((t + BKK) % 86400) / 3600)).padStart(2, '0');
+    g.fillText(lab, X(t) + (days ? 43200 / 3600 * slot : 0), by + 30 + bh + 22); }
+  g.textAlign = 'left';
+  F(500, 18); g.textAlign = 'right'; g.fillStyle = '#f4d889'; g.fillText('● ปิดไม้', bx + bw, by - 2);
+  g.fillStyle = '#ff5a36'; g.fillText('▼ Sell', bx + bw - 95, by - 2); g.fillStyle = '#2f7bff'; g.fillText('▲ Buy', bx + bw - 180, by - 2); g.textAlign = 'left';
+}
+// สีและชื่อหุ่นให้ตรงกับหน้า 1% EA Farm บนเว็บ
+const EA_SKIN = {
+  H11:       {name: '1% H11',          body: '#55c98a', dark: '#2a7a50', screen: '#dbf7e7', ant: '#f4d889'},
+  TPSL:      {name: '1% TPSL',         body: '#e88bb5', dark: '#9c4a70', screen: '#fbe3ee', ant: '#f4d889'},
+  ORDERSTOP: {name: '1% Order Stop',   body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'},
+  MAIA:      {name: '1% H11 FULLRISK', body: '#6ea8fe', dark: '#3460a8', screen: '#e1ecff', ant: '#f4d889'},
+  CLONE:     {name: '1% Clone',        body: '#b48cff', dark: '#6a4aa8', screen: '#efe6ff', ant: '#f4d889'},
+  SAR:       {name: '1% Engulf SAR',   body: '#3fd0ff', dark: '#1a7a9c', screen: '#dcf6ff', ant: '#f4d889'},
+  ENGULFSAR: {name: '1% Engulf SAR',   body: '#3fd0ff', dark: '#1a7a9c', screen: '#dcf6ff', ant: '#f4d889'},
+};
+function eaSkin(n){ const k = String(n).toUpperCase().replace(/^1%\s*/, '').replace(/\s+/g, '');
+  return EA_SKIN[k] || {name: /^1%/.test(n) ? n : '1% ' + n, body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'}; }
+const PX_HEAD = ['.....AA.....', '.....KK.....', '..KKKKKKKK..', '.KBBBBBBBBK.', '.KBSSSSSSBK.'];
+const PX_FACE = {happy: ['.KBKKSSKKBK.', '.KBSSKKSSBK.'], sad: ['.KBSKSSKSBK.', '.KBSWSSSSBK.'], normal: ['.KBSKSSKSBK.', '.KBSSSSSSBK.']};
+const PX_BODY = ['.KBBBBBBBBK.', '..KKKKKKKK..', '.KDBBBBBBDK.', '.KDBBWWBBDK.', '..KKKKKKKK..'];
+const PX_LEGS = {stand: ['..KDK..KDK..', '..KKK..KKK..'], jump: ['.KDK....KDK.', '.KKK....KKK.']};
+function pxBot(g, x, y, P, sk, mood, leg){ const pal = {K: '#0a0918', B: sk.body, D: sk.dark, S: sk.screen, A: sk.ant, W: '#ffffff'};
+  [...PX_HEAD, ...PX_FACE[mood], ...PX_BODY, ...PX_LEGS[leg]].forEach((row, j) => [...row].forEach((c, i) => { if (pal[c]){ g.fillStyle = pal[c]; g.fillRect(x + i * P, y + j * P, P, P); } })); }
+function pxCoin(g, x, y, P, w){ g.fillStyle = '#8a5a00'; g.fillRect(x - (w + 1) * P, y - 3 * P, (w * 2 + 2) * P, 7 * P);
+  g.fillStyle = '#ffd24a'; g.fillRect(x - w * P, y - 3 * P, w * 2 * P, 6 * P); if (w > 1){ g.fillStyle = '#fff3b0'; g.fillRect(x - (w - 1) * P, y - 2 * P, P, 3 * P); } }
+function drawFarm(g, X, Y, W, H, sk, happy, active, say, t){
+  t = t || 0;
+  g.save(); rr(g, X, Y, W, H, 22); g.clip();
+  const P = 6, cols = Math.ceil(W / P), G = Y + H - 9 * P;
+  let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  ['#0b0a08', '#0e0c09', '#110f0b', '#14110c'].forEach((c, i) => { g.fillStyle = c; g.fillRect(X, Y + i * (G - Y) / 4, W, (G - Y) / 4 + 1); });
+  g.fillStyle = '#1a160e'; for (let x = X; x < X + W; x += 24 * P / 2) g.fillRect(x, Y, P / 2, G - Y);
+  // หน้าต่างเมืองกลางคืน
+  const T = Y + 7 * P, B = G - 7 * P;
+  g.fillStyle = '#070605'; g.fillRect(X, T, W, B - T);
+  for (let c = 0; c < cols; c += 1 + Math.floor(rnd() * 3)){ const h = (8 + Math.floor(rnd() * 26)) , w = 3 + Math.floor(rnd() * 5);
+    const bh = Math.min(h * P, B - T - P); g.fillStyle = '#16130d'; g.fillRect(X + c * P, B - bh, w * P, bh);
+    for (let yy = B - bh + 2 * P; yy < B - P; yy += 3 * P) for (let xx = 1; xx < w - 1; xx += 2) if (rnd() < .25){ g.fillStyle = rnd() < .6 ? 'rgba(214,173,82,.4)' : 'rgba(244,216,137,.25)'; g.fillRect(X + (c + xx) * P, yy, P, P); } }
+  g.fillStyle = '#423923'; g.fillRect(X, T - P, W, P); g.fillRect(X, B, W, P); for (let x = X; x < X + W; x += 40 * P / 2) g.fillRect(x, T, P / 2, B - T);
+  // พื้น
+  g.fillStyle = '#17140e'; g.fillRect(X, G, W, Y + H - G); g.fillStyle = '#d6ad52'; g.fillRect(X, G, W, P / 2);
+  g.fillStyle = '#0d0b07'; for (let y = G + 5 * P / 2, row = 0; y < Y + H; y += 5 * P / 2, row++){ g.fillRect(X, y, W, P / 3); for (let x = X + (row % 2) * 6 * P / 2; x < X + W; x += 12 * P / 2) g.fillRect(x, y - 5 * P / 2, P / 3, 5 * P / 2); }
+  g.fillStyle = '#0a0906'; g.fillRect(X, G - P, W, P);
+  // หุ่นเดินไปมา ขาก้าว ตัวเด้ง · กำไร = กระโดดเก็บเหรียญที่หล่นลงมา · ขาดทุน = เดินช้าหน้าเศร้า (วนลูปทุก 6 วิ)
+  const RP = 12, bw = 12 * RP, bh = 14 * RP, ok = happy && active;
+  const per = 6, ph = (t % per) / per, tri = ph < .5 ? ph * 4 - 1 : 3 - ph * 4;      // -1..1..-1
+  const range = ok ? 190 : 120, cx = Math.round(X + W / 2 + tri * range), face = ph < .5 ? 1 : -1;
+  const jt = (t % 2) / 2, jumping = ok && jt > .62 && jt < .92;
+  const jump = jumping ? Math.round(Math.sin((jt - .62) / .3 * Math.PI) * 34) : 0;
+  const bob = jumping ? 0 : (Math.floor(t * (ok ? 4 : 2.5)) % 2) * (RP / 2);
+  const by = G - bh - jump - bob, leg = jumping ? 'jump' : (Math.floor(t * (ok ? 7 : 4)) % 2 ? 'jump' : 'stand');
+  // เหรียญหล่นลงมาแบบหมุน ๆ (กำไร) / วางนิ่งบนพื้น (ขาดทุน)
+  const spin = i => Math.max(1, Math.round(3 * Math.abs(Math.cos(t * 5 + i * 1.7))));
+  if (ok){
+    for (let i = 0; i < 9; i++){ const sp = 3, off = (i * .37) % 1, fp = ((t / sp) + off) % 1;
+      const x = X + 60 + ((i * 113) % (W - 120)), y = Y + 20 + fp * (G - Y - 40);
+      pxCoin(g, x, y, P, spin(i)); }
+    [[-120, 60], [130, 30], [230, 150], [-230, 170], [300, 80]].forEach((p, i) => { if ((Math.floor(t * 3) + i) % 3) return;
+      const x = X + W / 2 + p[0], y = T + p[1]; g.fillStyle = '#fff3b0'; g.fillRect(x, y, P, P); g.fillRect(x - P, y + P, 3 * P, P); g.fillRect(x, y + 2 * P, P, P); });
+    if (jumping){ g.fillStyle = '#f4d889'; g.font = '700 26px "JetBrains Mono", monospace'; g.textAlign = 'center';
+      g.globalAlpha = 1 - (jt - .62) / .3; g.fillText('+1', cx + 70 * face, by - 10 - (jt - .62) * 120); g.globalAlpha = 1; g.textAlign = 'left'; }
+  } else [[-330, 2], [340, 1]].forEach((c, i) => pxCoin(g, X + W / 2 + c[0], G - 4 * P, P, spin(i) > 1 ? c[1] : 1));
+  g.fillStyle = 'rgba(10,9,24,.6)'; g.fillRect(cx - 4 * RP + jump / 6, G - P / 2, 8 * RP - jump / 3, P);
+  g.save(); g.translate(cx, 0); g.scale(face, 1);
+  pxBot(g, -bw / 2, by, RP, sk, active ? (happy ? 'happy' : 'sad') : 'normal', leg); g.restore();
+  // บับเบิลพูดเหนือหัว (แบบบนเว็บ) บอกยอดที่เก็บได้
+  if (say){ g.font = '700 30px "JetBrains Mono", monospace'; const bw2 = g.measureText(say).width + 36, bx2 = cx - bw2 / 2, byy = Math.max(Y + 10, by - 70);
+    g.fillStyle = '#1a1408'; g.fillRect(bx2, byy, bw2, 48); g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.lineWidth = 3; g.strokeRect(bx2, byy, bw2, 48);
+    g.fillStyle = '#1a1408'; g.beginPath(); g.moveTo(cx - 9, byy + 47); g.lineTo(cx + 9, byy + 47); g.lineTo(cx, byy + 60); g.closePath(); g.fill();
+    g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.beginPath(); g.moveTo(cx - 9, byy + 48); g.lineTo(cx, byy + 60); g.lineTo(cx + 9, byy + 48); g.stroke();
+    g.fillStyle = happy ? '#55c98a' : '#e46b6b'; g.textAlign = 'center'; g.fillText(say, cx, byy + 35); g.textAlign = 'left'; }
+  g.restore();
+  g.strokeStyle = 'rgba(214,173,82,.4)'; g.lineWidth = 2; rr(g, X, Y, W, H, 22); g.stroke();
+}
+function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+async function eaLoad(){
+  $('#eaUpd').textContent = 'กำลังโหลด…';
+  try{
+    if (!cfg.url) throw new Error('ยังไม่ได้เชื่อมต่อ กด ⚙');
+    const d = await call({ action:'ea' }); if (!d.ok) throw new Error(d.error || 'โหลดไม่สำเร็จ');
+    EA.data = d;
+    Object.values(d.eas).forEach(ea => { if (ea.mt5 && ea.mt5.deals.length){ ea.feedDeals = ea.deals; ea.deals = ea.mt5.deals.map(x => [x[0], x[5]]).sort((a, b) => a[0] - b[0]); } });
+    const names = Object.keys(d.eas);
+    $('#eaSel').innerHTML = names.map(n => `<option value="${esc(n)}">${esc(eaSkin(n).name)}</option>`).join('');
+    if (!EA.sel || !d.eas[EA.sel]) EA.sel = names[0]; $('#eaSel').value = EA.sel;
+    $('#eaPorts').innerHTML = (d.ports || []).length ? '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:var(--muted)"><td>พอร์ต</td><td style="text-align:right">กำไร 1 ปี</td><td style="text-align:right">ข้อมูลล่าสุด</td></tr>' + d.ports.map(p => `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">${esc(p.name)}</td><td style="text-align:right;color:${p.total >= 0 ? 'var(--green)' : 'var(--red)'}">${sgn(p.total)} ${esc(p.currency)}</td><td style="text-align:right;color:var(--muted)">${p.lastDay ? fmtShort(Math.floor(Date.parse(p.lastDay) / 864e5)) : '–'}</td></tr>`).join('') + '</table>' : '<span class="eanote">ยังไม่มีข้อมูลพอร์ตจากเว็บ</span>';
+    $('#eaUpd').textContent = d.last ? 'ข้อมูลล่าสุด ' + new Date(d.last).toLocaleString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'ยังไม่มีข้อมูลส่งเข้ามา';
+  }catch(e){ $('#eaUpd').textContent = String(e.message || e); }
+  try{ await document.fonts.load('700 40px Prompt'); await document.fonts.load('500 24px Sarabun'); }catch(e){}
+  eaDraw();
+}
+$('#eaBtn').onclick = () => { $('#eaOv').classList.add('on'); eaLoad(); };
+$('#eaBack').onclick = () => $('#eaOv').classList.remove('on');
+$('#eaSel').onchange = e => { EA.sel = e.target.value; eaDraw(); };
+$('#eaMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; EA.mode = b.dataset.m; EA.off = 0;
+  document.querySelectorAll('#eaMode button').forEach(x => x.classList.toggle('on', x === b)); eaDraw(); };
+$('#eaPrev').onclick = () => { EA.off--; eaDraw(); };
+$('#eaNext').onclick = () => { if (EA.off < 0){ EA.off++; eaDraw(); } };
+$('#eaDl').onclick = () => {
+  const a = document.createElement('a'), r = eaRange();
+  a.download = 'EA-' + EA.sel + '-' + (EA.mode === 'day' ? 'day' : 'week') + '-' + dkDate(r.a).toISOString().slice(0, 10) + '.png';
+  a.href = $('#eaCv').toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
+};
+$('#eaCopy').onclick = async () => {
+  const t = $('#eaCap'); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
+  $('#eaCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#eaCopy').textContent = '📋 คัดลอกแคปชัน', 1500);
+};
+
+})();
+</script>
+</body>
+</html>
