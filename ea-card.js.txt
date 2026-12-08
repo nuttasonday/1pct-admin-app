@@ -177,6 +177,9 @@ const EA_SKIN = {
   TPSL:      {name: '1% TPSL',         body: '#e88bb5', dark: '#9c4a70', screen: '#fbe3ee', ant: '#f4d889'},
   ORDERSTOP: {name: '1% Order Stop',   body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'},
   MAIA:      {name: '1% H11 FULLRISK', body: '#6ea8fe', dark: '#3460a8', screen: '#e1ecff', ant: '#f4d889'},
+  CLONE:     {name: '1% Clone',        body: '#b48cff', dark: '#6a4aa8', screen: '#efe6ff', ant: '#f4d889'},
+  SAR:       {name: '1% Engulf SAR',   body: '#3fd0ff', dark: '#1a7a9c', screen: '#dcf6ff', ant: '#f4d889'},
+  ENGULFSAR: {name: '1% Engulf SAR',   body: '#3fd0ff', dark: '#1a7a9c', screen: '#dcf6ff', ant: '#f4d889'},
 };
 function eaSkin(n){ const k = String(n).toUpperCase().replace(/^1%\s*/, '').replace(/\s+/g, '');
   return EA_SKIN[k] || {name: /^1%/.test(n) ? n : '1% ' + n, body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'}; }
@@ -247,7 +250,7 @@ async function eaLoad(){
     EA.data = d;
     Object.values(d.eas).forEach(ea => { if (ea.mt5 && ea.mt5.deals.length){ ea.feedDeals = ea.deals; ea.deals = ea.mt5.deals.map(x => [x[0], x[5]]).sort((a, b) => a[0] - b[0]); } });
     const names = Object.keys(d.eas);
-    $('#eaSel').innerHTML = names.map(n => `<option value="${esc(n)}">EA ${esc(n)}</option>`).join('');
+    $('#eaSel').innerHTML = names.map(n => `<option value="${esc(n)}">${esc(eaSkin(n).name)}</option>`).join('');
     if (!EA.sel || !d.eas[EA.sel]) EA.sel = names[0]; $('#eaSel').value = EA.sel;
     $('#eaPorts').innerHTML = (d.ports || []).length ? '<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:var(--muted)"><td>พอร์ต</td><td style="text-align:right">กำไร 1 ปี</td><td style="text-align:right">ข้อมูลล่าสุด</td></tr>' + d.ports.map(p => `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 0">${esc(p.name)}</td><td style="text-align:right;color:${p.total >= 0 ? 'var(--green)' : 'var(--red)'}">${sgn(p.total)} ${esc(p.currency)}</td><td style="text-align:right;color:var(--muted)">${p.lastDay ? fmtShort(Math.floor(Date.parse(p.lastDay) / 864e5)) : '–'}</td></tr>`).join('') + '</table>' : '<span class="eanote">ยังไม่มีข้อมูลพอร์ตจากเว็บ</span>';
     $('#eaUpd').textContent = d.last ? 'ข้อมูลล่าสุด ' + new Date(d.last).toLocaleString('th-TH', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : 'ยังไม่มีข้อมูลส่งเข้ามา';
@@ -269,6 +272,4 @@ $('#eaDl').onclick = () => {
 };
 $('#eaCopy').onclick = async () => {
   const t = $('#eaCap'); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
-  $('#eaCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#eaCopy').textContent = '📋 คัดลอกแคปชัน', 1500);
-};
-
+  $('#eaCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#eaCopy').textContent = '📋 คัดลอกแคปชัน', 1
