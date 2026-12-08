@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         1% Admin – ส่ง Usage ของ ChatGPT ไปที่แมวบนแดชบอร์ด
 // @namespace    1pct-admin
-// @version      1.0
+// @version      1.1
 // @description  อ่าน % โควตาของ ChatGPT (บัญชีที่ล็อกอินใน Chrome) ทุก 10 นาที แล้วอัปเดตแมว ChatGPT บนแดชบอร์ด 1% Admin
 // @match        https://chatgpt.com/*
 // @grant        GM_xmlhttpRequest
@@ -48,7 +48,7 @@
 
       // หน้าต่างที่ใช้ไปมากสุด = ตัวที่จะรีเซ็ตแล้วแมวฟื้น
       const top = wins.slice().sort((a, b) => (b.used_percent || 0) - (a.used_percent || 0))[0];
-      let reset = top ? 'รีเซ็ต ' + when(top.reset_after_seconds) : '';
+      let reset = top ? when(top.reset_after_seconds) : '';
       if (u.plan_type) reset += (reset ? ' · ' : '') + 'แพ็กเกจ ' + u.plan_type;
 
       const url = DASHBOARD + '?k=' + encodeURIComponent(key) + '&action=usage&tool=chatgpt&left=' + left +
