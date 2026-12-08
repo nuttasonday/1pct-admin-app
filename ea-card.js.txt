@@ -47,84 +47,88 @@ function eaDraw(){
   const W = cv.width, H = cv.height, r = eaRange();
   $('#eaWhen').textContent = r.label;
   $('#eaNext').disabled = EA.off >= 0;
-  g.fillStyle = '#0b0b0a'; g.fillRect(0, 0, W, H);
-  const grd = g.createRadialGradient(W * .85, 0, 50, W * .85, 0, 900); grd.addColorStop(0, 'rgba(217,178,76,.22)'); grd.addColorStop(1, 'rgba(217,178,76,0)');
+  if (!EA.fontsOk){ EA.fontsOk = true; Promise.all(['700 40px Cinzel', '400 30px "Noto Sans Thai"', '700 30px "Noto Sans Thai"', '700 40px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(eaDraw, () => {}); }
+  g.fillStyle = '#080808'; g.fillRect(0, 0, W, H);
+  const grd = g.createRadialGradient(W * .5, 0, 50, W * .5, 0, 1000); grd.addColorStop(0, 'rgba(214,173,82,.14)'); grd.addColorStop(1, 'rgba(214,173,82,0)');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
-  g.strokeStyle = 'rgba(217,178,76,.55)'; g.lineWidth = 3; rr(g, 24, 24, W - 48, H - 48, 34); g.stroke();
-  const F = (w, sz, fam) => g.font = w + ' ' + sz + 'px ' + (fam || 'Prompt') + ', sans-serif';
-  if (!ea){ F(600, 40); g.fillStyle = '#9a948a'; g.textAlign = 'center'; g.fillText('ยังไม่มีข้อมูล EA', W / 2, H / 2); return; }
-  const s = eaStats(ea, r), up = s.profit >= 0, col = up ? '#3fbf7f' : '#e5534b';
-  g.textAlign = 'left'; g.fillStyle = '#d9b24c'; F(700, 38); g.fillText('1% IS ACADEMY', 70, 105);
-  g.fillStyle = '#9a948a'; F(500, 26); g.fillText(EA.mode === 'day' ? 'สรุปผลรายวัน' : 'สรุปผลรายสัปดาห์', 70, 148);
-  g.textAlign = 'right'; g.fillStyle = '#f2efe6'; F(600, 30); g.fillText(r.label, W - 70, 105);
-  g.fillStyle = '#9a948a'; F(500, 24); g.fillText(ea.capital ? 'ทุน ' + nf(ea.capital, 0) + ' ' + ea.unit : 'หน่วย ' + ea.unit, W - 70, 145);
-  // ชื่อ EA + กำไร
-  const disp = /^1%/.test(ea.name) ? ea.name : '1% ' + ea.name;
-  // หุ่นยนต์ 1% + เหรียญ (มุมขวาบน) — ยิ้มกระโดดถ้ากำไร / นั่งเศร้าถ้าขาดทุน
-  drawCoinsBg(g, W);
-  drawRobot(g, 800, 330, 1.25, up);
-  g.textAlign = 'left'; g.fillStyle = '#f0cf73'; F(700, 92); g.fillText(disp, 70, 280);
-  g.fillStyle = col; F(700, 118); g.fillText(sgn(s.profit), 70, 420);
-  const pw = g.measureText(sgn(s.profit)).width; g.fillStyle = '#9a948a'; F(600, 40); g.fillText(ea.unit, 70 + pw + 18, 420);
-  if (s.pct != null){ g.fillStyle = col; F(700, 56); g.fillText((s.pct >= 0 ? '+' : '−') + nf(Math.abs(s.pct)) + '%', 70, 495); }
-  // กล่องตัวเลข
-  const box = (x, lab, val, c) => { g.fillStyle = '#151411'; rr(g, x, 540, 300, 140, 22); g.fill(); g.strokeStyle = '#2b2822'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#9a948a'; F(500, 24, 'Sarabun'); g.fillText(lab, x + 26, 585); g.fillStyle = c || '#f2efe6'; F(700, 44); g.fillText(val, x + 26, 650); };
+  g.strokeStyle = 'rgba(214,173,82,.45)'; g.lineWidth = 2; rr(g, 24, 24, W - 48, H - 48, 28); g.stroke();
+  const F = (w, sz, fam) => g.font = w + ' ' + sz + 'px ' + (fam === 'mono' ? '"JetBrains Mono", monospace' : fam === 'cinzel' ? 'Cinzel, serif' : '"Noto Sans Thai", sans-serif');
+  if (!ea){ F(600, 40); g.fillStyle = '#938d82'; g.textAlign = 'center'; g.fillText('ยังไม่มีข้อมูล EA', W / 2, H / 2); return; }
+  const s = eaStats(ea, r), up = s.profit >= 0, col = up ? '#55c98a' : '#e46b6b';
+  const sk = eaSkin(ea.name), disp = sk.name;
+  const cent = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (ea.unit === 'USC' ? '¢' : '') + nf(Math.abs(v));
+  ea._disp = disp; ea._cent = cent;
+  // หัวการ์ด (แบบหัวเว็บ)
+  g.textAlign = 'left'; g.fillStyle = '#d6ad52'; F(700, 64, 'cinzel'); g.fillText('1%', 70, 112);
+  const lw = g.measureText('1%').width; g.fillStyle = '#f4d889'; F(700, 34, 'cinzel'); g.fillText('IS ACADEMY', 70 + lw + 16, 92);
+  g.fillStyle = '#d6ad52'; F(500, 22); g.fillText('1% EA FARM · ' + (EA.mode === 'day' ? 'สรุปผลรายวัน' : 'สรุปผลรายสัปดาห์'), 70 + lw + 17, 124);
+  g.textAlign = 'right'; g.fillStyle = '#f4f0e7'; F(600, 30); g.fillText(r.label, W - 70, 92);
+  g.fillStyle = '#938d82'; F(400, 22, 'mono'); g.fillText(ea.capital ? 'ทุน ¢' + nf(ea.capital, 0) : 'หน่วย ' + ea.unit, W - 70, 124); g.textAlign = 'left';
+  // ฉากฟาร์มพิกเซล + หุ่นประจำ EA
+  drawFarm(g, 60, 160, W - 120, 330, sk, up, s.profit !== 0, cent(s.profit));
+  // ชื่อ EA (ป้ายแบบเว็บ) + กำไร
+  F(700, 38); const tw = g.measureText(disp.toUpperCase()).width + 44;
+  g.fillStyle = 'rgba(8,8,8,.85)'; rr(g, 70, 520, tw, 62, 10); g.fill(); g.strokeStyle = sk.body; g.lineWidth = 3; g.stroke();
+  g.fillStyle = sk.body; g.fillText(disp.toUpperCase(), 92, 564);
+  g.fillStyle = '#938d82'; F(400, 24); g.fillText(EA.mode === 'day' ? 'เก็บเข้าคลังวันนี้' : 'เก็บเข้าคลังสัปดาห์นี้', 70 + tw + 22, 562);
+  g.fillStyle = col; F(700, 104, 'mono'); g.fillText(cent(s.profit), 64, 690);
+  const pw = g.measureText(cent(s.profit)).width;
+  if (s.pct != null){ g.fillStyle = col; F(700, 44, 'mono'); g.fillText((s.pct >= 0 ? '+' : '−') + nf(Math.abs(s.pct)) + '%', 64 + pw + 26, 690); }
   const after = ea.deals.filter(d => dayKey(d[0]) > r.b).reduce((t, d) => t + d[1], 0);
   const real = !!(ea.mt5 && ea.capital);
   const tot = real ? ea.mt5.balance - ea.capital - after : s.allProfit + (ea.prior || 0), totPct = ea.capital ? tot / ea.capital * 100 : null;
   ea._tot = tot; ea._real = real;
-  const box2 = (x, w, lab, val, sub, c) => { g.fillStyle = '#151411'; rr(g, x, 540, w, 140, 22); g.fill(); g.strokeStyle = '#2b2822'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#9a948a'; F(500, 24, 'Sarabun'); g.fillText(lab, x + 26, 585); g.fillStyle = c; F(700, 46); g.fillText(val, x + 26, 652);
-    if (sub){ const vw = g.measureText(val).width; g.fillStyle = '#9a948a'; F(500, 24, 'Sarabun'); g.fillText(sub, x + 26 + vw + 14, 652); } };
-  box2(70, 455, 'กำไรรวมทั้งพอร์ต' + (real || ea.prior != null ? '' : ' (ตั้งแต่ ' + fmtShort(s.firstDay) + ')'), totPct != null ? (totPct >= 0 ? '+' : '−') + nf(Math.abs(totPct)) + '%' : sgn(tot), totPct != null ? sgn(tot) + ' ' + ea.unit : ea.unit, tot >= 0 ? '#3fbf7f' : '#e5534b');
-  box2(555, 455, 'Drawdown สูงสุด', ea.capital ? nf(s.dd) + '%' : (s.ddAmt ? '−' + nf(s.ddAmt) : '0.00'), ea.capital ? (s.ddAmt ? '−' + nf(s.ddAmt) + ' ' + ea.unit : '') : ea.unit, s.dd > 10 ? '#e5534b' : '#f0cf73');
+  const box2 = (x, w, lab, val, sub, c) => { const y = 725; g.fillStyle = '#11100e'; rr(g, x, y, w, 112, 18); g.fill(); g.strokeStyle = 'rgba(214,173,82,.22)'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = '#938d82'; F(400, 22); g.fillText(lab, x + 24, y + 38); g.fillStyle = c; F(700, 40, 'mono'); g.fillText(val, x + 24, y + 88);
+    if (sub){ const vw = g.measureText(val).width; g.fillStyle = '#938d82'; F(400, 21, 'mono'); g.fillText(sub, x + 24 + vw + 14, y + 88); } };
+  box2(70, 455, 'กำไรรวมทั้งพอร์ต' + (real || ea.prior != null ? '' : ' (ตั้งแต่ ' + fmtShort(s.firstDay) + ')'), totPct != null ? (totPct >= 0 ? '+' : '−') + nf(Math.abs(totPct)) + '%' : cent(tot), totPct != null ? cent(tot) : '', tot >= 0 ? '#55c98a' : '#e46b6b');
+  box2(555, 455, 'Drawdown สูงสุด', ea.capital ? nf(s.dd) + '%' : (s.ddAmt ? '−¢' + nf(s.ddAmt) : '¢0.00'), ea.capital && s.ddAmt ? '−¢' + nf(s.ddAmt) : '', s.dd > 10 ? '#e46b6b' : '#f4d889');
   // กราฟแท่ง: ถ้ามีข้อมูลจาก MT5 = แท่งเทียน H1 จริง + จุดเข้า/ออกไม้ · ไม่งั้น = กำไร/ขาดทุนรายชั่วโมง
-  const bx = 70, by = 722, bw = W - 140, bh = 210;
+  const bx = 70, by = 885, bw = W - 140, bh = 150;
   const T0 = r.a * 86400 - BKK, T1 = (r.b + 1) * 86400 - BKK;
   const cBars = ea.mt5 ? ea.mt5.bars.filter(b => b[0] >= T0 && b[0] < T1) : [];
   if (cBars.length) drawCandles(g, F, ea, cBars, T0, T1, bx, by, bw, bh);
   else {
-    g.fillStyle = '#f2efe6'; F(600, 28); g.fillText(EA.mode === 'day' ? 'กำไร/ขาดทุน รายชั่วโมง (H1)' : 'กำไร/ขาดทุน รายวัน', bx, by);
+    g.fillStyle = '#f4f0e7'; F(600, 28); g.fillText(EA.mode === 'day' ? 'กำไร/ขาดทุน รายชั่วโมง (H1)' : 'กำไร/ขาดทุน รายวัน', bx, by);
     const mx = Math.max(1e-9, ...s.bars.map(b => Math.abs(b.v))), zero = by + 30 + bh / 2, slot = bw / s.bars.length;
-    g.strokeStyle = '#2b2822'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, zero); g.lineTo(bx + bw, zero); g.stroke();
+    g.strokeStyle = 'rgba(214,173,82,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(bx, zero); g.lineTo(bx + bw, zero); g.stroke();
     s.bars.forEach((b, i) => { const h = Math.abs(b.v) / mx * (bh / 2 - 10), x = bx + i * slot + slot * .18, w = slot * .64;
-      g.fillStyle = b.v >= 0 ? '#3fbf7f' : '#e5534b'; if (b.v) { rr(g, x, b.v >= 0 ? zero - h : zero, w, Math.max(h, 2), Math.min(6, w / 2)); g.fill(); }
-      if (EA.mode === 'week' || i % 3 === 0){ g.fillStyle = '#9a948a'; F(500, 20, 'Sarabun'); g.textAlign = 'center'; g.fillText(b.lab, x + w / 2, by + 30 + bh + 22); g.textAlign = 'left'; } });
+      g.fillStyle = b.v >= 0 ? '#55c98a' : '#e46b6b'; if (b.v) { rr(g, x, b.v >= 0 ? zero - h : zero, w, Math.max(h, 2), Math.min(6, w / 2)); g.fill(); }
+      if (EA.mode === 'week' || i % 3 === 0){ g.fillStyle = '#938d82'; F(500, 20); g.textAlign = 'center'; g.fillText(b.lab, x + w / 2, by + 30 + bh + 22); g.textAlign = 'left'; } });
   }
   // กราฟกำไรสะสม
-  const cx = 70, cy = 1045, cw = W - 140, ch = 165;
-  g.fillStyle = '#f2efe6'; F(600, 28); g.fillText('กราฟการเติบโต (กำไรสะสม)', cx, cy);
+  const cx = 70, cy = 1135, cw = W - 140, ch = 82;
+  g.fillStyle = '#f4f0e7'; F(600, 26); g.fillText('กราฟการเติบโต (กำไรสะสม)', cx, cy);
   const t0 = r.a * 86400 - BKK, t1 = (r.b + 1) * 86400 - BKK;
   const vals = s.curve.map(p => p[1]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals), span = Math.max(1e-9, hi - lo);
   const X = t => cx + (Math.min(t, t1) - t0) / (t1 - t0) * cw, Y = v => cy + 25 + ch - (v - lo) / span * ch;
-  g.strokeStyle = '#2b2822'; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(cx, Y(0)); g.lineTo(cx + cw, Y(0)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = 'rgba(214,173,82,.18)'; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(cx, Y(0)); g.lineTo(cx + cw, Y(0)); g.stroke(); g.setLineDash([]);
   if (s.curve.length > 1){
-    const fill = g.createLinearGradient(0, cy + 25, 0, cy + 25 + ch); fill.addColorStop(0, up ? 'rgba(63,191,127,.35)' : 'rgba(229,83,75,.35)'); fill.addColorStop(1, 'rgba(0,0,0,0)');
+    const fill = g.createLinearGradient(0, cy + 25, 0, cy + 25 + ch); fill.addColorStop(0, up ? 'rgba(85,201,138,.35)' : 'rgba(228,107,107,.35)'); fill.addColorStop(1, 'rgba(0,0,0,0)');
     g.beginPath(); g.moveTo(X(s.curve[0][0]), Y(0)); s.curve.forEach(p => g.lineTo(X(p[0]), Y(p[1]))); g.lineTo(X(s.curve[s.curve.length - 1][0]), Y(0)); g.closePath(); g.fillStyle = fill; g.fill();
     g.beginPath(); s.curve.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.strokeStyle = col; g.lineWidth = 5; g.lineJoin = 'round'; g.stroke();
-  } else { g.fillStyle = '#9a948a'; F(500, 24, 'Sarabun'); g.fillText('ไม่มีไม้ปิดในช่วงนี้', cx, cy + 25 + ch / 2); }
+  } else { g.fillStyle = '#938d82'; F(500, 24); g.fillText('ไม่มีไม้ปิดในช่วงนี้', cx, cy + 25 + ch / 2); }
   // ท้ายการ์ด
-  g.fillStyle = '#d9b24c'; F(700, 28); g.fillText('TRADE WITH A SYSTEM.', 70, H - 75);
-  g.textAlign = 'right'; g.fillStyle = '#9a948a'; F(500, 22, 'Sarabun'); g.fillText('1percentis.com · ผลในอดีตไม่ได้รับประกันผลในอนาคต', W - 70, H - 77); g.textAlign = 'left';
+  g.fillStyle = '#d6ad52'; F(700, 28, 'cinzel'); g.fillText('TRADE WITH A SYSTEM.', 70, H - 62);
+  g.textAlign = 'right'; g.fillStyle = '#938d82'; F(500, 22); g.fillText('1percentis.com · ผลในอดีตไม่ได้รับประกันผลในอนาคต', W - 70, H - 64); g.textAlign = 'left';
   // แคปชัน
   $('#eaCap').value = [
-    '🤖 สรุปผล EA ' + (/^1%/.test(ea.name) ? ea.name : '1% ' + ea.name) + (EA.mode === 'day' ? ' ประจำวันที่ ' : ' ประจำสัปดาห์ ') + r.label,
+    '🤖 สรุปผล EA ' + ea._disp + (EA.mode === 'day' ? ' ประจำวันที่ ' : ' ประจำสัปดาห์ ') + r.label,
     '',
     (up ? '💰 กำไร ' : '🔻 ขาดทุน ') + sgn(s.profit) + ' ' + ea.unit + (s.pct != null ? ' (' + (s.pct >= 0 ? '+' : '−') + nf(Math.abs(s.pct)) + '% ของทุน ' + nf(ea.capital, 0) + ' ' + ea.unit + ')' : ''),
     '📈 กำไรรวมทั้งพอร์ต ' + (ea.capital ? (ea._tot >= 0 ? '+' : '−') + nf(Math.abs(ea._tot / ea.capital * 100)) + '%' + (ea._real ? ' (' + sgn(ea._tot) + ' ' + ea.unit + ')' : '') : sgn(ea._tot) + ' ' + ea.unit) + (ea._real || ea.prior != null ? '' : ' (ตั้งแต่ ' + fmtDay(s.firstDay) + ')'),
     '📉 Drawdown สูงสุด ' + (ea.capital ? nf(s.dd) + '%' : '−' + nf(s.ddAmt) + ' ' + ea.unit),
     '',
-    '🪙 หุ่นยนต์ 1% เก็บเหรียญให้ทุกวัน · เทรดด้วยระบบ ไม่ใช่อารมณ์ 💛',
+    '🪙 1% EA Farm · ฟาร์มบอทเก็บเหรียญทุกวัน · เทรดด้วยระบบ ไม่ใช่อารมณ์ 💛',
     'สนใจ Copy / ใช้ EA ทักแชทได้เลย',
     '',
     '⚠️ ผลการเทรดในอดีตไม่ได้รับประกันผลในอนาคต การลงทุนมีความเสี่ยง',
-    '#1PercentIsAcademy #EA1Percent #' + ea.name + ' #เทรดด้วยระบบ'
+    '#1PercentIsAcademy #1PercentEAFarm #' + ea._disp.replace(/[^A-Za-z0-9ก-๙]/g, '') + ' #เทรดด้วยระบบ'
   ].join('\n');
 }
 function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
   const m = ea.mt5, dg = Math.min(m.digits || 2, 3);
-  g.fillStyle = '#f2efe6'; F(600, 28); g.fillText('กราฟราคา H1 · ' + m.symbol + ' พร้อมจุดเข้า-ออกไม้', bx, by);
+  g.fillStyle = '#f4f0e7'; F(600, 26); g.fillText('กราฟราคา H1 · ' + m.symbol, bx, by);
   const deals = m.deals.filter(d => d[0] >= T0 && d[0] < T1);
   let lo = Math.min(...bars.map(b => b[3])), hi = Math.max(...bars.map(b => b[2]));
   deals.forEach(d => { lo = Math.min(lo, d[3]); hi = Math.max(hi, d[3]); });
@@ -134,9 +138,9 @@ function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
   g.strokeStyle = '#1f1d19'; g.lineWidth = 1;
   for (let i = 0; i <= 3; i++){ const p = lo + (hi - lo) * i / 3, y = Y(p);
     g.beginPath(); g.moveTo(bx, y); g.lineTo(bx + bw, y); g.stroke();
-    g.fillStyle = '#6f6a61'; F(500, 17, 'Sarabun'); g.textAlign = 'right'; g.fillText(nf(p, dg), bx + bw, y - 4); g.textAlign = 'left'; }
+    g.fillStyle = '#6f6a61'; F(500, 17); g.textAlign = 'right'; g.fillText(nf(p, dg), bx + bw, y - 4); g.textAlign = 'left'; }
   const cw = Math.max(2, slot * .62);
-  bars.forEach(b => { const x = X(b[0]) + slot / 2, up = b[4] >= b[1], c = up ? '#26a69a' : '#ef5350';
+  bars.forEach(b => { const x = X(b[0]) + slot / 2, up = b[4] >= b[1], c = up ? '#55c98a' : '#e46b6b';
     g.strokeStyle = c; g.lineWidth = Math.max(1, cw / 6); g.beginPath(); g.moveTo(x, Y(b[2])); g.lineTo(x, Y(b[3])); g.stroke();
     g.fillStyle = c; const y1 = Y(Math.max(b[1], b[4])), y2 = Y(Math.min(b[1], b[4])); g.fillRect(x - cw / 2, y1, cw, Math.max(1.5, y2 - y1)); });
   const s = Math.max(5, Math.min(10, cw * .55));
@@ -145,72 +149,67 @@ function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
       if (buy){ g.moveTo(x, y - s); g.lineTo(x - s * .8, y + s * .6); g.lineTo(x + s * .8, y + s * .6); }
       else { g.moveTo(x, y + s); g.lineTo(x - s * .8, y - s * .6); g.lineTo(x + s * .8, y - s * .6); }
       g.closePath(); g.fill(); }
-    else { g.fillStyle = d[5] >= 0 ? '#f0cf73' : '#9a948a'; g.beginPath(); g.arc(x, y, s * .45, 0, Math.PI * 2); g.fill(); } });
+    else { g.fillStyle = d[5] >= 0 ? '#f4d889' : '#938d82'; g.beginPath(); g.arc(x, y, s * .45, 0, Math.PI * 2); g.fill(); } });
   const days = (T1 - T0) / 86400 > 1;
-  g.fillStyle = '#9a948a'; F(500, 20, 'Sarabun'); g.textAlign = 'center';
+  g.fillStyle = '#938d82'; F(500, 20); g.textAlign = 'center';
   for (let t = T0; t < T1; t += days ? 86400 : 3 * 3600){
     const k = dayKey(t), lab = days ? TH_D[dkDate(k).getUTCDay()] + ' ' + dkDate(k).getUTCDate() : String(Math.round(((t + BKK) % 86400) / 3600)).padStart(2, '0');
     g.fillText(lab, X(t) + (days ? 43200 / 3600 * slot : 0), by + 30 + bh + 22); }
   g.textAlign = 'left';
-  F(500, 18, 'Sarabun'); g.fillStyle = '#2f7bff'; g.fillText('▲ Buy', bx, by + 30 + bh + 46);
-  g.fillStyle = '#ff5a36'; g.fillText('▼ Sell', bx + 80, by + 30 + bh + 46);
-  g.fillStyle = '#f0cf73'; g.fillText('● ปิดไม้', bx + 165, by + 30 + bh + 46);
+  F(500, 18); g.textAlign = 'right'; g.fillStyle = '#f4d889'; g.fillText('● ปิดไม้', bx + bw, by - 2);
+  g.fillStyle = '#ff5a36'; g.fillText('▼ Sell', bx + bw - 95, by - 2); g.fillStyle = '#2f7bff'; g.fillText('▲ Buy', bx + bw - 180, by - 2); g.textAlign = 'left';
 }
-function coin(g, x, y, r, a){
-  g.save(); g.translate(x, y); g.rotate(a || 0);
-  const gr = g.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.55, '#f3c94a'); gr.addColorStop(1, '#b8860b');
-  g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#9a6b00'; g.lineWidth = Math.max(2, r * .09); g.beginPath(); g.arc(0, 0, r * .78, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = '#8a5a00'; g.font = '800 ' + Math.round(r * .62) + 'px Prompt, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1%', 0, r * .04);
-  g.restore(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-}
-function sparkle(g, x, y, s, c){ g.fillStyle = c || '#fff1a8'; g.beginPath();
-  for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, rr = i % 2 ? s * .28 : s; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
-function drawCoinsBg(g, W){
-  [[660, 190, 26, -.3], [1000, 210, 22, .4], [960, 470, 30, .2], [650, 440, 18, -.5], [1010, 340, 16, .1]].forEach(c => coin(g, c[0], c[1], c[2], c[3]));
-  [[700, 250, 10], [985, 280, 8], [905, 175, 12], [690, 500, 7]].forEach(p => sparkle(g, p[0], p[1], p[2]));
-}
-// หุ่นยนต์ 1% (ออกแบบเอง): หัวจอทอง หน้าจอดิจิทัล เสาอากาศรูปดาว อกมีตรา 1%
-function drawRobot(g, cx, cy, k, happy){
-  g.save(); g.translate(cx, cy + (happy ? -18 : 18)); g.scale(k, k);
-  const metal = (y0, y1) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, '#ffe08a'); l.addColorStop(.5, '#e2b13c'); l.addColorStop(1, '#a87412'); return l; };
-  // เงาใต้ตัว
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, happy ? 150 : 120, 70, 12, 0, 0, Math.PI * 2); g.fill();
-  // ขา
-  g.fillStyle = '#3a3f4a';
-  if (happy){ g.save(); g.translate(-26, 78); g.rotate(.35); rr(g, -11, 0, 22, 46, 10); g.fill(); g.restore(); g.save(); g.translate(26, 78); g.rotate(-.35); rr(g, -11, 0, 22, 46, 10); g.fill(); g.restore();
-    g.fillStyle = metal(110, 140); rr(g, -62, 112, 40, 20, 9); g.fill(); rr(g, 22, 112, 40, 20, 9); g.fill(); }
-  else { rr(g, -40, 70, 26, 34, 10); g.fill(); rr(g, 14, 70, 26, 34, 10); g.fill(); g.fillStyle = metal(96, 118); rr(g, -48, 96, 40, 18, 8); g.fill(); rr(g, 8, 96, 40, 18, 8); g.fill(); }
-  // แขน
-  g.strokeStyle = '#3a3f4a'; g.lineWidth = 14; g.lineCap = 'round';
-  if (happy){ g.beginPath(); g.moveTo(-52, 30); g.quadraticCurveTo(-92, 0, -96, -46); g.stroke(); g.beginPath(); g.moveTo(52, 30); g.quadraticCurveTo(92, 0, 96, -46); g.stroke();
-    g.fillStyle = metal(-70, -40); g.beginPath(); g.arc(-96, -52, 14, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(96, -52, 14, 0, Math.PI * 2); g.fill(); }
-  else { g.beginPath(); g.moveTo(-52, 30); g.quadraticCurveTo(-74, 52, -66, 74); g.stroke(); g.beginPath(); g.moveTo(52, 30); g.quadraticCurveTo(74, 52, 66, 74); g.stroke(); }
-  // ตัว
-  g.fillStyle = metal(0, 90); rr(g, -56, 0, 112, 88, 30); g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 3; rr(g, -56, 0, 112, 88, 30); g.stroke();
-  g.fillStyle = '#121418'; rr(g, -30, 18, 60, 46, 14); g.fill();
-  g.fillStyle = '#f3c94a'; g.font = '800 30px Prompt, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('1%', 0, 42);
-  // คอ + หัว
-  g.fillStyle = '#3a3f4a'; rr(g, -16, -14, 32, 18, 6); g.fill();
-  g.fillStyle = metal(-120, -10); rr(g, -74, -122, 148, 112, 40); g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.25)'; rr(g, -74, -122, 148, 112, 40); g.stroke();
-  // หู
-  g.fillStyle = '#3a3f4a'; rr(g, -88, -84, 16, 38, 8); g.fill(); rr(g, 72, -84, 16, 38, 8); g.fill();
-  // เสาอากาศ + ดาว
-  g.strokeStyle = '#3a3f4a'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, -122); g.lineTo(0, -150); g.stroke();
-  sparkle(g, 0, -160, 18, '#ffdf5d');
-  // หน้าจอ
-  g.fillStyle = '#0d1b2a'; rr(g, -58, -106, 116, 80, 26); g.fill();
-  g.strokeStyle = '#2ee6c5'; g.lineWidth = 7; g.lineCap = 'round';
-  if (happy){ g.beginPath(); g.arc(-26, -64, 13, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); g.beginPath(); g.arc(26, -64, 13, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
-    g.beginPath(); g.arc(0, -52, 16, Math.PI * .15, Math.PI * .85); g.stroke(); }
-  else { g.fillStyle = '#2ee6c5'; g.beginPath(); g.arc(-24, -68, 7, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(24, -68, 7, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(0, -36, 14, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); }
-  g.fillStyle = 'rgba(255,120,150,.55)'; g.beginPath(); g.ellipse(-44, -46, 9, 6, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(44, -46, 9, 6, 0, 0, Math.PI * 2); g.fill();
-  // เหรียญที่ชูอยู่ (ตอนกำไร)
-  g.restore(); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  if (happy) coin(g, cx, cy - 18 * 1 - 240, 34, 0);
+// สีและชื่อหุ่นให้ตรงกับหน้า 1% EA Farm บนเว็บ
+const EA_SKIN = {
+  H11:       {name: '1% H11',          body: '#55c98a', dark: '#2a7a50', screen: '#dbf7e7', ant: '#f4d889'},
+  TPSL:      {name: '1% TPSL',         body: '#e88bb5', dark: '#9c4a70', screen: '#fbe3ee', ant: '#f4d889'},
+  ORDERSTOP: {name: '1% Order Stop',   body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'},
+  MAIA:      {name: '1% H11 FULLRISK', body: '#6ea8fe', dark: '#3460a8', screen: '#e1ecff', ant: '#f4d889'},
+};
+function eaSkin(n){ const k = String(n).toUpperCase().replace(/^1%\s*/, '').replace(/\s+/g, '');
+  return EA_SKIN[k] || {name: /^1%/.test(n) ? n : '1% ' + n, body: '#d6ad52', dark: '#8a6a22', screen: '#fbf0d2', ant: '#ffffff'}; }
+const PX_HEAD = ['.....AA.....', '.....KK.....', '..KKKKKKKK..', '.KBBBBBBBBK.', '.KBSSSSSSBK.'];
+const PX_FACE = {happy: ['.KBKKSSKKBK.', '.KBSSKKSSBK.'], sad: ['.KBSKSSKSBK.', '.KBSWSSSSBK.'], normal: ['.KBSKSSKSBK.', '.KBSSSSSSBK.']};
+const PX_BODY = ['.KBBBBBBBBK.', '..KKKKKKKK..', '.KDBBBBBBDK.', '.KDBBWWBBDK.', '..KKKKKKKK..'];
+const PX_LEGS = {stand: ['..KDK..KDK..', '..KKK..KKK..'], jump: ['.KDK....KDK.', '.KKK....KKK.']};
+function pxBot(g, x, y, P, sk, mood, leg){ const pal = {K: '#0a0918', B: sk.body, D: sk.dark, S: sk.screen, A: sk.ant, W: '#ffffff'};
+  [...PX_HEAD, ...PX_FACE[mood], ...PX_BODY, ...PX_LEGS[leg]].forEach((row, j) => [...row].forEach((c, i) => { if (pal[c]){ g.fillStyle = pal[c]; g.fillRect(x + i * P, y + j * P, P, P); } })); }
+function pxCoin(g, x, y, P, w){ g.fillStyle = '#8a5a00'; g.fillRect(x - (w + 1) * P, y - 3 * P, (w * 2 + 2) * P, 7 * P);
+  g.fillStyle = '#ffd24a'; g.fillRect(x - w * P, y - 3 * P, w * 2 * P, 6 * P); if (w > 1){ g.fillStyle = '#fff3b0'; g.fillRect(x - (w - 1) * P, y - 2 * P, P, 3 * P); } }
+function drawFarm(g, X, Y, W, H, sk, happy, active, say){
+  g.save(); rr(g, X, Y, W, H, 22); g.clip();
+  const P = 6, cols = Math.ceil(W / P), G = Y + H - 9 * P;
+  let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  ['#0b0a08', '#0e0c09', '#110f0b', '#14110c'].forEach((c, i) => { g.fillStyle = c; g.fillRect(X, Y + i * (G - Y) / 4, W, (G - Y) / 4 + 1); });
+  g.fillStyle = '#1a160e'; for (let x = X; x < X + W; x += 24 * P / 2) g.fillRect(x, Y, P / 2, G - Y);
+  // หน้าต่างเมืองกลางคืน
+  const T = Y + 7 * P, B = G - 7 * P;
+  g.fillStyle = '#070605'; g.fillRect(X, T, W, B - T);
+  for (let c = 0; c < cols; c += 1 + Math.floor(rnd() * 3)){ const h = (8 + Math.floor(rnd() * 26)) , w = 3 + Math.floor(rnd() * 5);
+    const bh = Math.min(h * P, B - T - P); g.fillStyle = '#16130d'; g.fillRect(X + c * P, B - bh, w * P, bh);
+    for (let yy = B - bh + 2 * P; yy < B - P; yy += 3 * P) for (let xx = 1; xx < w - 1; xx += 2) if (rnd() < .25){ g.fillStyle = rnd() < .6 ? 'rgba(214,173,82,.4)' : 'rgba(244,216,137,.25)'; g.fillRect(X + (c + xx) * P, yy, P, P); } }
+  g.fillStyle = '#423923'; g.fillRect(X, T - P, W, P); g.fillRect(X, B, W, P); for (let x = X; x < X + W; x += 40 * P / 2) g.fillRect(x, T, P / 2, B - T);
+  // พื้น
+  g.fillStyle = '#17140e'; g.fillRect(X, G, W, Y + H - G); g.fillStyle = '#d6ad52'; g.fillRect(X, G, W, P / 2);
+  g.fillStyle = '#0d0b07'; for (let y = G + 5 * P / 2, row = 0; y < Y + H; y += 5 * P / 2, row++){ g.fillRect(X, y, W, P / 3); for (let x = X + (row % 2) * 6 * P / 2; x < X + W; x += 12 * P / 2) g.fillRect(x, y - 5 * P / 2, P / 3, 5 * P / 2); }
+  g.fillStyle = '#0a0906'; g.fillRect(X, G - P, W, P);
+  // หุ่น (ใหญ่กลางฉาก) ยิ้มกระโดดถ้ากำไร / หน้าเศร้าถ้าขาดทุน
+  const RP = 12, bw = 12 * RP, bh = 14 * RP, cx = X + W / 2, jump = happy && active ? 22 : 0, by = G - bh - jump;
+  g.fillStyle = 'rgba(10,9,24,.6)'; g.fillRect(cx - 4 * RP, G - P / 2, 8 * RP, P);
+  pxBot(g, cx - bw / 2, by, RP, sk, active ? (happy ? 'happy' : 'sad') : 'normal', jump ? 'jump' : 'stand');
+  // เหรียญ
+  const coins = happy && active ? [[-250, 70, 3], [-170, 25, 2], [190, 45, 3], [270, 95, 1], [-330, 140, 2], [340, 160, 3], [-120, -bh + 40, 2], [125, -bh + 70, 1]]
+                                : [[-290, 120, 2], [300, 150, 1]];
+  coins.forEach(c => pxCoin(g, cx + c[0], c[1] < 0 ? G + c[1] - jump : T + c[1], P, c[2]));
+  if (happy && active){ g.fillStyle = '#fff3b0'; [[-120, 60], [130, 30], [230, 150], [-230, 170]].forEach(p => { g.fillRect(cx + p[0], T + p[1], P, P); g.fillRect(cx + p[0] - P, T + p[1] + P, 3 * P, P); g.fillRect(cx + p[0], T + p[1] + 2 * P, P, P); }); }
+  // บับเบิลพูดเหนือหัว (แบบบนเว็บ) บอกยอดที่เก็บได้
+  if (say){ g.font = '700 30px "JetBrains Mono", monospace'; const bw2 = g.measureText(say).width + 36, bx2 = cx - bw2 / 2, byy = by - 70;
+    g.fillStyle = '#1a1408'; g.fillRect(bx2, byy, bw2, 48); g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.lineWidth = 3; g.strokeRect(bx2, byy, bw2, 48);
+    g.fillStyle = '#1a1408'; g.beginPath(); g.moveTo(cx - 9, byy + 47); g.lineTo(cx + 9, byy + 47); g.lineTo(cx, byy + 60); g.closePath(); g.fill();
+    g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.beginPath(); g.moveTo(cx - 9, byy + 48); g.lineTo(cx, byy + 60); g.lineTo(cx + 9, byy + 48); g.stroke();
+    g.fillStyle = happy ? '#55c98a' : '#e46b6b'; g.textAlign = 'center'; g.fillText(say, cx, byy + 35); g.textAlign = 'left'; }
+  g.restore();
+  g.strokeStyle = 'rgba(214,173,82,.4)'; g.lineWidth = 2; rr(g, X, Y, W, H, 22); g.stroke();
 }
 function rr(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
