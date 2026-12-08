@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         1% Admin – ส่งผลงาน EA จากเว็บ 1percentis.com เข้าแดชบอร์ด
 // @namespace    1pct-admin
-// @version      1.0
+// @version      1.1
 // @description  อ่านฟีดไม้ที่ปิดแล้วของ EA ทุกตัว (master-four) จากหน้าสมาชิก ทุก 30 นาที แล้วส่งเข้าแท็บ "สรุป EA" ของแดชบอร์ด 1% Admin
 // @match        https://www.1percentis.com/*
 // @match        https://1percentis.com/*
@@ -31,12 +31,17 @@
       if (!r.ok) throw new Error('master-four → ' + r.status + ' (ล็อกอินหน้าสมาชิกอยู่หรือเปล่า)');
       const j = await r.json();
       const deals = (j.deals || []).map(d => ({ id: d.id, system: d.system, time: d.time, profit: d.profit }));
-      if (!deals.length) return console.log('[1% Admin] ฟีด EA ว่าง');
+      let ports = [];
+      try {
+        const m = await fetch('/api/mt5/master-profit', { credentials: 'include', cache: 'no-store' }).then(x => x.json());
+        ports = (m.ports || []).map(p => ({ name: p.name, currency: p.currency, totals: p.totals, daily: p.daily, days: m.days, yearly: p.yearly, yearDays0: (m.year_days || [])[0] }));
+      } catch (e) { console.warn('[1% Admin] อ่าน master-profit ไม่ได้', e); }
+      if (!deals.length && !ports.length) return console.log('[1% Admin] ฟีด EA ว่าง');
       GM_xmlhttpRequest({
         method: 'POST',
         url: DASHBOARD + '?src=ea&k=' + encodeURIComponent(key),
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        data: JSON.stringify({ deals }),
+        data: JSON.stringify({ deals, ports }),
         onload: x => console.log('[1% Admin] ส่งผลงาน EA แล้ว ' + deals.length + ' ไม้', x.status, (x.responseText || '').slice(0, 120)),
         onerror: e => console.warn('[1% Admin] ส่งไม่สำเร็จ', e)
       });
