@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>1% Admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0b;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0b0b0b}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    background:#0b0b0b;color:#e8c46a;font:600 18px system-ui,sans-serif;transition:opacity .4s}
+  #splash img{width:120px;height:120px;border-radius:24px}
+  #splash.off{opacity:0;pointer-events:none}
+  #off{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#3a1d1d;color:#ffb4b4;
+    padding:8px 14px;border-radius:999px;font:14px system-ui,sans-serif;display:none}
+</style>
+</head>
+<body>
+<div id="splash"><img src="icon-512.png" alt=""><div>กำลังเปิด 1% Admin…</div></div>
+<iframe id="app" allow="autoplay; fullscreen; clipboard-write"
+  src="https://script.google.com/macros/s/AKfycbxTro_-q3ChW56Jn0k9EeucU9KOgsUHf8KPvlZryybS23qSI8AZgT6kE0-FYQlQ-bu2/exec"></iframe>
+<div id="off">ออฟไลน์อยู่ – รอเน็ตกลับมา</div>
+<script>
+  const f = document.getElementById('app'), sp = document.getElementById('splash'), off = document.getElementById('off');
+  f.addEventListener('load', () => setTimeout(() => sp.classList.add('off'), 600));
+  setTimeout(() => sp.classList.add('off'), 12000);
+  addEventListener('offline', () => off.style.display = 'block');
+  addEventListener('online', () => { off.style.display = 'none'; f.src = f.src; });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+  // กันจอดับระหว่างเปิดแอป (ถ้าเครื่องรองรับ)
+  async function wake(){ try{ if('wakeLock' in navigator) await navigator.wakeLock.request('screen'); }catch(e){} }
+  wake(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+</script>
+</body>
+</html>
