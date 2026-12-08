@@ -53,6 +53,7 @@ function eaDraw(){
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(214,173,82,.45)'; g.lineWidth = 2; rr(g, 24, 24, W - 48, H - 48, 28); g.stroke();
   const F = (w, sz, fam) => g.font = w + ' ' + sz + 'px ' + (fam === 'mono' ? '"JetBrains Mono", monospace' : fam === 'cinzel' ? 'Cinzel, serif' : '"Noto Sans Thai", sans-serif');
+  EA.farm = null;
   if (!ea){ F(600, 40); g.fillStyle = '#938d82'; g.textAlign = 'center'; g.fillText('ยังไม่มีข้อมูล EA', W / 2, H / 2); return; }
   const s = eaStats(ea, r), up = s.profit >= 0, col = up ? '#55c98a' : '#e46b6b';
   const sk = eaSkin(ea.name), disp = sk.name;
@@ -65,7 +66,8 @@ function eaDraw(){
   g.textAlign = 'right'; g.fillStyle = '#f4f0e7'; F(600, 30); g.fillText(r.label, W - 70, 92);
   g.fillStyle = '#938d82'; F(400, 22, 'mono'); g.fillText(ea.capital ? 'ทุน ¢' + nf(ea.capital, 0) : 'หน่วย ' + ea.unit, W - 70, 124); g.textAlign = 'left';
   // ฉากฟาร์มพิกเซล + หุ่นประจำ EA
-  drawFarm(g, 60, 160, W - 120, 330, sk, up, s.profit !== 0, cent(s.profit));
+  EA.farm = [60, 160, W - 120, 330, sk, up, s.profit !== 0, cent(s.profit)];
+  drawFarm(g, ...EA.farm, (performance.now() / 1000));
   // ชื่อ EA (ป้ายแบบเว็บ) + กำไร
   F(700, 38); const tw = g.measureText(disp.toUpperCase()).width + 44;
   g.fillStyle = 'rgba(8,8,8,.85)'; rr(g, 70, 520, tw, 62, 10); g.fill(); g.strokeStyle = sk.body; g.lineWidth = 3; g.stroke();
@@ -125,6 +127,30 @@ function eaDraw(){
     '⚠️ ผลการเทรดในอดีตไม่ได้รับประกันผลในอนาคต การลงทุนมีความเสี่ยง',
     '#1PercentIsAcademy #1PercentEAFarm #' + ea._disp.replace(/[^A-Za-z0-9ก-๙]/g, '') + ' #เทรดด้วยระบบ'
   ].join('\n');
+  EA.base = EA.base || document.createElement('canvas'); EA.base.width = W; EA.base.height = H; EA.base.getContext('2d').drawImage(cv, 0, 0);
+  if (!EA.raf) EA.raf = requestAnimationFrame(eaTick);
+}
+function eaTick(ts){
+  if (!$('#eaOv').classList.contains('on')){ EA.raf = 0; return; }
+  EA.raf = requestAnimationFrame(eaTick);
+  if (!EA.farm || ts - (EA.lt || 0) < 40) return; EA.lt = ts;
+  const g = $('#eaCv').getContext('2d'), f = EA.farm;
+  g.drawImage(EA.base, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12);
+  drawFarm(g, ...f, ts / 1000);
+}
+async function eaVideo(){
+  const btn = $('#eaVid'), cv = $('#eaCv'); if (EA.rec) return;
+  const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+  if (!type || !cv.captureStream){ btn.textContent = 'เครื่องนี้อัดวิดีโอไม่ได้'; return; }
+  const rec = EA.rec = new MediaRecorder(cv.captureStream(30), {mimeType: type, videoBitsPerSecond: 8e6}), parts = [];
+  rec.ondataavailable = e => e.data.size && parts.push(e.data);
+  const done = new Promise(r => rec.onstop = r); rec.start(250);
+  for (let i = 6; i > 0; i--){ btn.textContent = '⏺ กำลังอัดวิดีโอ… ' + i; await new Promise(r => setTimeout(r, 1000)); }
+  rec.stop(); await done; EA.rec = null;
+  const ext = /mp4/.test(type) ? 'mp4' : 'webm', r = eaRange(), a = document.createElement('a');
+  a.download = 'EA-' + EA.sel + '-' + (EA.mode === 'day' ? 'day' : 'week') + '-' + dkDate(r.a).toISOString().slice(0, 10) + '.' + ext;
+  a.href = URL.createObjectURL(new Blob(parts, {type: type.split(';')[0]})); document.body.appendChild(a); a.click(); a.remove();
+  btn.textContent = '✓ ได้วิดีโอแล้ว (' + ext.toUpperCase() + ')'; setTimeout(() => btn.textContent = '🎬 ดาวน์โหลดวิดีโอ (หุ่นขยับ 6 วิ)', 2500);
 }
 function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
   const m = ea.mt5, dg = Math.min(m.digits || 2, 3);
@@ -176,7 +202,8 @@ function pxBot(g, x, y, P, sk, mood, leg){ const pal = {K: '#0a0918', B: sk.body
   [...PX_HEAD, ...PX_FACE[mood], ...PX_BODY, ...PX_LEGS[leg]].forEach((row, j) => [...row].forEach((c, i) => { if (pal[c]){ g.fillStyle = pal[c]; g.fillRect(x + i * P, y + j * P, P, P); } })); }
 function pxCoin(g, x, y, P, w){ g.fillStyle = '#8a5a00'; g.fillRect(x - (w + 1) * P, y - 3 * P, (w * 2 + 2) * P, 7 * P);
   g.fillStyle = '#ffd24a'; g.fillRect(x - w * P, y - 3 * P, w * 2 * P, 6 * P); if (w > 1){ g.fillStyle = '#fff3b0'; g.fillRect(x - (w - 1) * P, y - 2 * P, P, 3 * P); } }
-function drawFarm(g, X, Y, W, H, sk, happy, active, say){
+function drawFarm(g, X, Y, W, H, sk, happy, active, say, t){
+  t = t || 0;
   g.save(); rr(g, X, Y, W, H, 22); g.clip();
   const P = 6, cols = Math.ceil(W / P), G = Y + H - 9 * P;
   let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -193,17 +220,30 @@ function drawFarm(g, X, Y, W, H, sk, happy, active, say){
   g.fillStyle = '#17140e'; g.fillRect(X, G, W, Y + H - G); g.fillStyle = '#d6ad52'; g.fillRect(X, G, W, P / 2);
   g.fillStyle = '#0d0b07'; for (let y = G + 5 * P / 2, row = 0; y < Y + H; y += 5 * P / 2, row++){ g.fillRect(X, y, W, P / 3); for (let x = X + (row % 2) * 6 * P / 2; x < X + W; x += 12 * P / 2) g.fillRect(x, y - 5 * P / 2, P / 3, 5 * P / 2); }
   g.fillStyle = '#0a0906'; g.fillRect(X, G - P, W, P);
-  // หุ่น (ใหญ่กลางฉาก) ยิ้มกระโดดถ้ากำไร / หน้าเศร้าถ้าขาดทุน
-  const RP = 12, bw = 12 * RP, bh = 14 * RP, cx = X + W / 2, jump = happy && active ? 22 : 0, by = G - bh - jump;
-  g.fillStyle = 'rgba(10,9,24,.6)'; g.fillRect(cx - 4 * RP, G - P / 2, 8 * RP, P);
-  pxBot(g, cx - bw / 2, by, RP, sk, active ? (happy ? 'happy' : 'sad') : 'normal', jump ? 'jump' : 'stand');
-  // เหรียญ
-  const coins = happy && active ? [[-250, 70, 3], [-170, 25, 2], [190, 45, 3], [270, 95, 1], [-330, 140, 2], [340, 160, 3], [-120, -bh + 40, 2], [125, -bh + 70, 1]]
-                                : [[-290, 120, 2], [300, 150, 1]];
-  coins.forEach(c => pxCoin(g, cx + c[0], c[1] < 0 ? G + c[1] - jump : T + c[1], P, c[2]));
-  if (happy && active){ g.fillStyle = '#fff3b0'; [[-120, 60], [130, 30], [230, 150], [-230, 170]].forEach(p => { g.fillRect(cx + p[0], T + p[1], P, P); g.fillRect(cx + p[0] - P, T + p[1] + P, 3 * P, P); g.fillRect(cx + p[0], T + p[1] + 2 * P, P, P); }); }
+  // หุ่นเดินไปมา ขาก้าว ตัวเด้ง · กำไร = กระโดดเก็บเหรียญที่หล่นลงมา · ขาดทุน = เดินช้าหน้าเศร้า (วนลูปทุก 6 วิ)
+  const RP = 12, bw = 12 * RP, bh = 14 * RP, ok = happy && active;
+  const per = 6, ph = (t % per) / per, tri = ph < .5 ? ph * 4 - 1 : 3 - ph * 4;      // -1..1..-1
+  const range = ok ? 190 : 120, cx = Math.round(X + W / 2 + tri * range), face = ph < .5 ? 1 : -1;
+  const jt = (t % 2) / 2, jumping = ok && jt > .62 && jt < .92;
+  const jump = jumping ? Math.round(Math.sin((jt - .62) / .3 * Math.PI) * 34) : 0;
+  const bob = jumping ? 0 : (Math.floor(t * (ok ? 4 : 2.5)) % 2) * (RP / 2);
+  const by = G - bh - jump - bob, leg = jumping ? 'jump' : (Math.floor(t * (ok ? 7 : 4)) % 2 ? 'jump' : 'stand');
+  // เหรียญหล่นลงมาแบบหมุน ๆ (กำไร) / วางนิ่งบนพื้น (ขาดทุน)
+  const spin = i => Math.max(1, Math.round(3 * Math.abs(Math.cos(t * 5 + i * 1.7))));
+  if (ok){
+    for (let i = 0; i < 9; i++){ const sp = 3, off = (i * .37) % 1, fp = ((t / sp) + off) % 1;
+      const x = X + 60 + ((i * 113) % (W - 120)), y = Y + 20 + fp * (G - Y - 40);
+      pxCoin(g, x, y, P, spin(i)); }
+    [[-120, 60], [130, 30], [230, 150], [-230, 170], [300, 80]].forEach((p, i) => { if ((Math.floor(t * 3) + i) % 3) return;
+      const x = X + W / 2 + p[0], y = T + p[1]; g.fillStyle = '#fff3b0'; g.fillRect(x, y, P, P); g.fillRect(x - P, y + P, 3 * P, P); g.fillRect(x, y + 2 * P, P, P); });
+    if (jumping){ g.fillStyle = '#f4d889'; g.font = '700 26px "JetBrains Mono", monospace'; g.textAlign = 'center';
+      g.globalAlpha = 1 - (jt - .62) / .3; g.fillText('+1', cx + 70 * face, by - 10 - (jt - .62) * 120); g.globalAlpha = 1; g.textAlign = 'left'; }
+  } else [[-330, 2], [340, 1]].forEach((c, i) => pxCoin(g, X + W / 2 + c[0], G - 4 * P, P, spin(i) > 1 ? c[1] : 1));
+  g.fillStyle = 'rgba(10,9,24,.6)'; g.fillRect(cx - 4 * RP + jump / 6, G - P / 2, 8 * RP - jump / 3, P);
+  g.save(); g.translate(cx, 0); g.scale(face, 1);
+  pxBot(g, -bw / 2, by, RP, sk, active ? (happy ? 'happy' : 'sad') : 'normal', leg); g.restore();
   // บับเบิลพูดเหนือหัว (แบบบนเว็บ) บอกยอดที่เก็บได้
-  if (say){ g.font = '700 30px "JetBrains Mono", monospace'; const bw2 = g.measureText(say).width + 36, bx2 = cx - bw2 / 2, byy = by - 70;
+  if (say){ g.font = '700 30px "JetBrains Mono", monospace'; const bw2 = g.measureText(say).width + 36, bx2 = cx - bw2 / 2, byy = Math.max(Y + 10, by - 70);
     g.fillStyle = '#1a1408'; g.fillRect(bx2, byy, bw2, 48); g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.lineWidth = 3; g.strokeRect(bx2, byy, bw2, 48);
     g.fillStyle = '#1a1408'; g.beginPath(); g.moveTo(cx - 9, byy + 47); g.lineTo(cx + 9, byy + 47); g.lineTo(cx, byy + 60); g.closePath(); g.fill();
     g.strokeStyle = happy ? '#d6ad52' : '#e46b6b'; g.beginPath(); g.moveTo(cx - 9, byy + 48); g.lineTo(cx, byy + 60); g.lineTo(cx + 9, byy + 48); g.stroke();
@@ -241,6 +281,8 @@ $('#eaDl').onclick = () => {
   a.download = 'EA-' + EA.sel + '-' + (EA.mode === 'day' ? 'day' : 'week') + '-' + dkDate(r.a).toISOString().slice(0, 10) + '.png';
   a.href = $('#eaCv').toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
 };
+if (!$('#eaVid')){ const v = document.createElement('button'); v.id = 'eaVid'; v.className = 'gold'; v.style.padding = '12px'; v.textContent = '🎬 ดาวน์โหลดวิดีโอ (หุ่นขยับ 6 วิ)'; $('#eaDl').after(v); }
+$('#eaVid').onclick = eaVideo;
 $('#eaCopy').onclick = async () => {
   const t = $('#eaCap'); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
   $('#eaCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#eaCopy').textContent = '📋 คัดลอกแคปชัน', 1500);
