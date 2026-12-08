@@ -546,9 +546,20 @@ $('#list').onclick = e => {
   if (a === 'replied') act({ action:'replied', key:k }, () => { t.lastOut = now(); });
   else if (a === 'close') act({ action:'close', key:k }, () => { t.closed = true; });
   else if (a === 'reopen') act({ action:'reopen', key:k }, () => { t.closed = false; });
-  else if (a === 'open') window.open(t.src === 'line' ? CONFIG.lineInbox : t.src === 'fb' ? CONFIG.fbInbox : '#', '_blank');
+  else if (a === 'open') openChat(t);
   else if (a === 'src'){ srcKey = k; $('#srcType').value = TYPE[t.srcType] ? t.srcType : 'unknown'; $('#srcAd').value = t.ad || ''; $('#srcOv').classList.add('on'); }
 };
+// เปิดแชทลูกค้า: LINE → แอป LINE OA บนแท็บเล็ต (ถ้าเปิดในแอปไม่ได้ จะเปิดแชทเดียวกันในเว็บ chat.line.biz)
+function openChat(t){
+  if (t.src === 'fb') return window.open(CONFIG.fbInbox, '_blank');
+  if (t.src !== 'line') return;
+  const uid = String(t.key).replace(/^line:/, ''), bot = data && data.lineBot;
+  const web = bot ? 'https://chat.line.biz/' + bot + '/chat/' + uid : CONFIG.lineInbox;
+  if (/Android/i.test(navigator.userAgent)){
+    const it = 'intent://' + web.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.linecorp.lineoa;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+    window.open(it, '_blank');
+  } else window.open(web, '_blank');
+}
 $('#srcClose').onclick = () => $('#srcOv').classList.remove('on');
 $('#srcSave').onclick = () => { const t = find(srcKey); const ty = $('#srcType').value, ad = $('#srcAd').value.trim();
   $('#srcOv').classList.remove('on'); if (t) act({ action:'setsrc', key:srcKey, type:ty, ad }, () => { t.srcType = ty; t.ad = ad; }); };
