@@ -549,15 +549,16 @@ $('#list').onclick = e => {
   else if (a === 'open') openChat(t);
   else if (a === 'src'){ srcKey = k; $('#srcType').value = TYPE[t.srcType] ? t.srcType : 'unknown'; $('#srcAd').value = t.ad || ''; $('#srcOv').classList.add('on'); }
 };
-// เปิดแชทลูกค้า: LINE → แอป LINE OA บนแท็บเล็ต (ถ้าเปิดในแอปไม่ได้ จะเปิดแชทเดียวกันในเว็บ chat.line.biz)
+// เปิดแชทลูกค้า: LINE ไปที่แอป LINE OA บนแท็บเล็ต (ถ้าเปิดในแอปไม่ได้ จะเปิดแชทเดียวกันในเว็บ chat.line.biz)
 function openChat(t){
   if (t.src === 'fb') return window.open(CONFIG.fbInbox, '_blank');
   if (t.src !== 'line') return;
+  const SL = String.fromCharCode(47, 47);   // สองขีด เขียนตรงๆ ไม่ได้ เพราะ Apps Script ตัดโค้ดหลังเครื่องหมายนี้
   const uid = String(t.key).replace(/^line:/, ''), bot = data && data.lineBot;
-  const web = bot ? 'https://chat.line.biz/' + bot + '/chat/' + uid : CONFIG.lineInbox;
+  const path = 'chat.line.biz/' + (bot ? bot + '/chat/' + uid : '');
+  const web = bot ? 'https:' + SL + path : CONFIG.lineInbox;
   if (/Android/i.test(navigator.userAgent)){
-    const it = 'intent://' + web.slice(8) + '#Intent;scheme=https;package=com.linecorp.lineoa;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
-    window.open(it, '_blank');
+    window.open('intent:' + SL + path + '#Intent;scheme=https;package=com.linecorp.lineoa;S.browser_fallback_url=' + encodeURIComponent(web) + ';end', '_blank');
   } else window.open(web, '_blank');
 }
 $('#srcClose').onclick = () => $('#srcOv').classList.remove('on');
