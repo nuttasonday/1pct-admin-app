@@ -138,20 +138,6 @@ function eaTick(ts){
   g.drawImage(EA.base, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12, f[0] - 6, f[1] - 6, f[2] + 12, f[3] + 12);
   drawFarm(g, ...f, ts / 1000);
 }
-async function eaVideo(){
-  const btn = $('#eaVid'), cv = $('#eaCv'); if (EA.rec) return;
-  const type = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
-  if (!type || !cv.captureStream){ btn.textContent = 'เครื่องนี้อัดวิดีโอไม่ได้'; return; }
-  const rec = EA.rec = new MediaRecorder(cv.captureStream(30), {mimeType: type, videoBitsPerSecond: 8e6}), parts = [];
-  rec.ondataavailable = e => e.data.size && parts.push(e.data);
-  const done = new Promise(r => rec.onstop = r); rec.start(250);
-  for (let i = 6; i > 0; i--){ btn.textContent = '⏺ กำลังอัดวิดีโอ… ' + i; await new Promise(r => setTimeout(r, 1000)); }
-  rec.stop(); await done; EA.rec = null;
-  const ext = /mp4/.test(type) ? 'mp4' : 'webm', r = eaRange(), a = document.createElement('a');
-  a.download = 'EA-' + EA.sel + '-' + (EA.mode === 'day' ? 'day' : 'week') + '-' + dkDate(r.a).toISOString().slice(0, 10) + '.' + ext;
-  a.href = URL.createObjectURL(new Blob(parts, {type: type.split(';')[0]})); document.body.appendChild(a); a.click(); a.remove();
-  btn.textContent = '✓ ได้วิดีโอแล้ว (' + ext.toUpperCase() + ')'; setTimeout(() => btn.textContent = '🎬 ดาวน์โหลดวิดีโอ (หุ่นขยับ 6 วิ)', 2500);
-}
 function drawCandles(g, F, ea, bars, T0, T1, bx, by, bw, bh){
   const m = ea.mt5, dg = Math.min(m.digits || 2, 3);
   g.fillStyle = '#f4f0e7'; F(600, 26); g.fillText('กราฟราคา H1 · ' + m.symbol, bx, by);
@@ -281,8 +267,6 @@ $('#eaDl').onclick = () => {
   a.download = 'EA-' + EA.sel + '-' + (EA.mode === 'day' ? 'day' : 'week') + '-' + dkDate(r.a).toISOString().slice(0, 10) + '.png';
   a.href = $('#eaCv').toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove();
 };
-if (!$('#eaVid')){ const v = document.createElement('button'); v.id = 'eaVid'; v.className = 'gold'; v.style.padding = '12px'; v.textContent = '🎬 ดาวน์โหลดวิดีโอ (หุ่นขยับ 6 วิ)'; $('#eaDl').after(v); }
-$('#eaVid').onclick = eaVideo;
 $('#eaCopy').onclick = async () => {
   const t = $('#eaCap'); try{ await navigator.clipboard.writeText(t.value); }catch(e){ t.select(); document.execCommand('copy'); }
   $('#eaCopy').textContent = '✓ คัดลอกแล้ว'; setTimeout(() => $('#eaCopy').textContent = '📋 คัดลอกแคปชัน', 1500);
