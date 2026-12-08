@@ -556,7 +556,7 @@ function openChat(t){
   const uid = String(t.key).replace(/^line:/, ''), bot = data && data.lineBot;
   const web = bot ? 'https://chat.line.biz/' + bot + '/chat/' + uid : CONFIG.lineInbox;
   if (/Android/i.test(navigator.userAgent)){
-    const it = 'intent://' + web.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.linecorp.lineoa;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+    const it = 'intent://' + web.slice(8) + '#Intent;scheme=https;package=com.linecorp.lineoa;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
     window.open(it, '_blank');
   } else window.open(web, '_blank');
 }
